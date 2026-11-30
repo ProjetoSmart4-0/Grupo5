@@ -1,0 +1,23 @@
+﻿SMART 4.0 - Gerador JWT - Sprint 3
+Algoritmo: HS256 | Validade: 24 horas
+  unidade1-grupo1  OPERATOR  -> tokens-local/unidade1-grupo1-OPERATOR.json
+  unidade1-grupo1  ENGINEER  -> tokens-local/unidade1-grupo1-ENGINEER.json
+  unidade1-grupo1  MANAGER   -> tokens-local/unidade1-grupo1-MANAGER.json
+  unidade1-grupo1  ADMIN     -> tokens-local/unidade1-grupo1-ADMIN.json
+  unidade1-grupo2  OPERATOR  -> tokens-local/unidade1-grupo2-OPERATOR.json
+  unidade1-grupo2  ENGINEER  -> tokens-local/unidade1-grupo2-ENGINEER.json
+  unidade1-grupo2  MANAGER   -> tokens-local/unidade1-grupo2-MANAGER.json
+  unidade1-grupo2  ADMIN     -> tokens-local/unidade1-grupo2-ADMIN.json
+  unidade1-grupo3  OPERATOR  -> tokens-local/unidade1-grupo3-OPERATOR.json
+  unidade1-grupo3  ENGINEER  -> tokens-local/unidade1-grupo3-ENGINEER.json
+  unidade1-grupo3  MANAGER   -> tokens-local/unidade1-grupo3-MANAGER.json
+  unidade1-grupo3  ADMIN     -> tokens-local/unidade1-grupo3-ADMIN.json
+  unidade1-grupo4  OPERATOR  -> tokens-local/unidade1-grupo4-OPERATOR.json
+  unidade1-grupo4  ENGINEER  -> tokens-local/unidade1-grupo4-ENGINEER.json
+  unidade1-grupo4  MANAGER   -> tokens-local/unidade1-grupo4-MANAGER.json
+  unidade1-grupo4  ADMIN     -> tokens-local/unidade1-grupo4-ADMIN.json
+  unidade1-grupo5  OPERATOR  -> tokens-local/unidade1-grupo5-OPERATOR.json
+  unidade1-grupo5  ENGINEER  -> tokens-local/unidade1-grupo5-ENGINEER.json
+  unidade1-grupo5  MANAGER   -> tokens-local/unidade1-grupo5-MANAGER.json
+  unidade1-grupo5  ADMIN     -> tokens-local/unidade1-grupo5-ADMIN.json
+20 token(s) gerado(s) com sucesso.

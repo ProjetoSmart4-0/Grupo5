@@ -1,0 +1,42 @@
+# Blueprint do Render - auth-gateway (Grupo 5 - SMART 4.0 Planta N2)
+# Decisao registrada em docs/decisions/adr-001-plataforma-render.md
+# Passo a passo: docs/deploy-render.md
+#
+# Nenhum segredo fica neste arquivo:
+# - JWT_SECRET e gerado pelo proprio Render (256 bits aleatorios).
+# - AUTH_USERS (somente hashes scrypt) e informado no painel na criacao.
+
+services:
+  - type: web
+    name: smart40-auth-gateway
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: services/auth-gateway
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTH_USERS
+        sync: false
+      - key: ACCESS_TOKEN_TTL
+        value: 1h
+      - key: REFRESH_TOKEN_TTL
+        value: 7d
+      - key: LOGIN_MAX_TENTATIVAS
+        value: "30"
+      - key: UPSTREAM_TIMEOUT_MS
+        value: "15000"
+      # URLs base dos servicos (preencher no painel quando cada grupo publicar).
+      - key: IOT_SERVICE_URL
+        sync: false
+      - key: COBOT_SERVICE_URL
+        sync: false
+      - key: MES_SERVICE_URL
+        sync: false

@@ -6,14 +6,22 @@ node_modules/
 .env.*
 !.env.example
 
+# Contas e senhas geradas (scripts/gerar-usuarios.js)
+credenciais-local/
+
 # Arquivos Python
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
 
 # Tokens gerados localmente
 tokens-local/
 tokens-local.json
+
+# Exports do Postman com valores preenchidos (os modelos ficam em tests/postman)
+*.postman_environment.local.json
+*.postman_globals.json
 
 # Logs de execucao
 *.log

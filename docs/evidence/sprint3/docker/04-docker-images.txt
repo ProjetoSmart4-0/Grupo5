@@ -1,0 +1,2 @@
+﻿IMAGE                         ID             DISK USAGE   CONTENT SIZE   EXTRA
+smart40-auth-gateway:latest   5a8fe17f0ea9        340MB         82.1MB        
