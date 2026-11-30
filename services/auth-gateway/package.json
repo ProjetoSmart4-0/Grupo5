@@ -1,11 +1,19 @@
 {
   "name": "smart40-auth-gateway",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Gateway de autenticacao da Planta N2 Smart 4.0",
   "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "env:local": "node scripts/configurar-env-local.js",
+    "usuarios": "node scripts/gerar-usuarios.js",
+    "test": "node --test security.test.js",
+    "rbac:matriz": "node scripts/matriz-rbac.js",
+    "latencia": "node scripts/medir-latencia.js"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

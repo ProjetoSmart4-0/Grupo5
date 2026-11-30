@@ -1,150 +1,85 @@
-
-require("dotenv").config();
+// auth-gateway - SMART 4.0 Planta N2 - Grupo 5
+// Portaria digital: autentica (JWT HS256), autoriza (RBAC) e encaminha
+// as requisicoes para os microsservicos de IoT, Cobot e MES.
 
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const config = require("./src/config");
+const m = require("./src/middlewares");
+const rotasAuth = require("./src/rotas-auth");
+const { encaminhar } = require("./src/proxy");
+const { registrar } = require("./src/log");
+const { version } = require("./package.json");
 
-// Cria a aplicacao Express.
 const app = express();
 
-// Recupera as variaveis de ambiente.
-const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET;
+app.disable("x-powered-by");
 
-// Impede a inicializacao sem uma chave segura.
-if (!JWT_SECRET || JWT_SECRET.length < 32) {
-  throw new Error("Configure um JWT_SECRET seguro.");
-}
+// Cloud Run fica atras de um balanceador do Google (um proxy).
+app.set("trust proxy", 1);
 
-// Define os quatro perfis autorizados.
-const PERFIS = [
-  "OPERATOR",
-  "ENGINEER",
-  "MANAGER",
-  "ADMIN"
-];
+app.use(m.registrarRequisicao);
+app.use(m.cabecalhosSeguranca);
+app.use(m.cors);
+app.use(m.normalizarCaminho);
 
-// Define as cinco origens reconhecidas.
-const ORIGENS = [
-  "unidade1-grupo1",
-  "unidade1-grupo2",
-  "unidade1-grupo3",
-  "unidade1-grupo4",
-  "unidade1-grupo5"
-];
-
-// Permite receber requisicoes JSON.
-app.use(express.json());
-
-// Rota publica para verificar se o servidor esta ativo.
+// Rota publica de saude.
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "ok",
-    service: "smart40-auth-gateway"
+    service: "smart40-auth-gateway",
+    versao: version
   });
 });
 
-// Middleware responsavel pela autenticacao JWT.
-function autenticarToken(req, res, next) {
+// Login, refresh, logout e /me.
+app.use("/api/auth", rotasAuth);
 
-  const authorization = req.headers.authorization;
+// Todas as demais rotas /api exigem JWT valido.
+app.use("/api", m.autenticarToken);
 
-  // Verifica se o token foi informado corretamente.
-  if (
-    !authorization ||
-    !/^Bearer \S+$/i.test(authorization)
-  ) {
-    return res.status(401).json({
-      erro: "Token de acesso ausente ou invalido"
-    });
-  }
+// Rota demonstrativa exclusiva do perfil ADMIN (mantida para os testes).
+app.get("/api/v1/test/admin", m.autorizarPerfil("ADMIN"), (req, res) => {
+  res.status(200).json({
+    mensagem: "Acesso autorizado",
+    perfil: req.usuario.role,
+    origem: req.usuario.origem
+  });
+});
 
-  // Extrai o token do cabecalho Authorization.
-  const token = authorization.split(" ")[1];
-
-  try {
-
-    // Valida a assinatura e a expiracao do JWT.
-    const usuario = jwt.verify(token, JWT_SECRET, {
-      algorithms: ["HS256"]
-    });
-
-    // Verifica as claims obrigatorias da Sprint 3.
-    if (
-      !usuario ||
-      typeof usuario !== "object" ||
-      !ORIGENS.includes(usuario.sub) ||
-      !ORIGENS.includes(usuario.origem) ||
-      usuario.sub !== usuario.origem ||
-      typeof usuario.role !== "string" ||
-      !Number.isFinite(usuario.exp)
-    ) {
-      return res.status(401).json({
-        erro: "Claims obrigatorias invalidas"
-      });
-    }
-
-    // Armazena os dados autenticados na requisicao.
-    req.usuario = usuario;
-
-    // Permite continuar para a proxima verificacao.
-    next();
-
-  } catch (erro) {
-
-    // Rejeita tokens invalidos ou expirados.
-    return res.status(401).json({
-      erro: "Token invalido ou expirado"
-    });
-  }
-}
-
-// Middleware responsavel pelo controle RBAC.
-function autorizarPerfil(...perfisPermitidos) {
-
-  return (req, res, next) => {
-
-    // Verifica se o perfil possui acesso a rota.
-    if (
-      !PERFIS.includes(req.usuario.role) ||
-      !perfisPermitidos.includes(req.usuario.role)
-    ) {
-      return res.status(403).json({
-        erro: "Usuario sem permissao"
-      });
-    }
-
-    // Autoriza a continuacao da requisicao.
-    next();
-  };
-}
-
-// Protege as rotas iniciadas por /api.
-app.use("/api", autenticarToken);
-
-// Rota demonstrativa exclusiva do perfil ADMIN.
-app.get(
-  "/api/v1/test/admin",
-  autorizarPerfil("ADMIN"),
-  (req, res) => {
-
-    res.status(200).json({
-      mensagem: "Acesso autorizado",
-      perfil: req.usuario.role,
-      origem: req.usuario.origem
-    });
-  }
+// Rotas reais: RBAC por rota + encaminhamento ao microsservico.
+app.use(
+  ["/api/iot", "/api/cobot", "/api/mes"],
+  express.raw({ type: () => true, limit: "1mb" }),
+  m.autorizarPorPolitica,
+  encaminhar
 );
 
-// Retorno temporario para rotas nao implementadas.
+// Demais rotas /api ainda nao implementadas.
 app.use("/api", (req, res) => {
+  res.status(501).json({ erro: "Funcionalidade ainda nao implementada" });
+});
 
-  res.status(501).json({
-    erro: "Funcionalidade ainda nao implementada"
+app.use((req, res) => {
+  res.status(404).json({ erro: "Rota inexistente" });
+});
+
+app.use(m.tratarErros);
+
+if (require.main === module) {
+  app.listen(config.PORT, "0.0.0.0", () => {
+    console.log(`Auth Gateway rodando na porta ${config.PORT}`);
+
+    registrar("INFO", "gateway_iniciado", {
+      porta: config.PORT,
+      versao: version,
+      usuarios_cadastrados: config.USUARIOS.length,
+      servicos: Object.fromEntries(
+        Object.entries(config.SERVICOS).map(([k, v]) => [k, Boolean(v)])
+      ),
+      rotacao_ativa: Boolean(config.JWT_SECRET_ANTERIOR),
+      cors_origens: config.CORS_ORIGINS.length
+    });
   });
-});
+}
 
-// Inicializa o servidor.
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Auth Gateway rodando na porta ${PORT}`);
-});
+module.exports = app;

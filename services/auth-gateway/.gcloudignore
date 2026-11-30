@@ -1,0 +1,10 @@
+# Arquivos que NAO sao enviados ao Cloud Build no "gcloud run deploy --source"
+.gcloudignore
+.env
+.env.*
+!.env.example
+node_modules/
+credenciais-local/
+tokens-local/
+*.log
+.git

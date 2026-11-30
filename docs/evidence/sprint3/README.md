@@ -8,20 +8,25 @@ Registrar as evidências relacionadas à autenticação JWT, autorização RBAC,
 
 ### Controle de atividades
 
-| Atividade | Data | Versão | Resultado |
-|---|---|---|---|
-| Validação JWT HS256 | — | — | Pendente |
-| Testes HTTP 401 | — | — | Pendente |
-| Testes HTTP 403 | — | — | Pendente |
-| Testes HTTP 200 | — | — | Pendente |
-| Validação OpenAPI | — | — | Pendente |
-| Whitelist de comandos | — | — | Pendente |
-| Broker WebSocket 4001 | — | — | Pendente |
-| Auditoria de segredos | — | — | Pendente |
-| Deploy Cloud Run | — | — | Pendente |
-| Testes de CORS | — | — | Pendente |
-| Rotatividade de tokens | — | — | Pendente |
-| Monitoramento de latência | — | — | Pendente |
+Situação em 30/11/2026. "Implementado" significa que o código existe; a evidência ainda precisa ser registrada com data, versão e resultado.
+
+| Atividade | Data | Versão | Resultado | Evidência |
+|---|---|---|---|---|
+| Validação JWT HS256 | — | 0.3.0 | Implementado | `testes-seguranca.md` |
+| Testes HTTP 401 | — | 0.3.0 | Implementado | `testes-seguranca.md`, `matriz-rbac-*.md` |
+| Testes HTTP 403 | — | 0.3.0 | Implementado | `matriz-rbac-*.md` |
+| Testes HTTP 200 | — | 0.3.0 | Implementado | `testes-seguranca.md` |
+| Login / refresh / logout | — | 0.3.0 | Implementado | testes 26–33 |
+| Roteamento para IoT, Cobot e MES | — | 0.3.0 | Implementado (aguarda URLs dos grupos) | — |
+| Validação OpenAPI | 30/11/2026 | 0.3.0 | Refs e x-rbac conferidos; lint no CI pendente | `validacao-openapi.png` |
+| Whitelist de comandos | — | — | Pendente (G1 + G5) | — |
+| Broker WebSocket 4001 | — | — | Pendente (G1 + G5) | `wscat-4001.png` |
+| Auditoria de segredos | 30/11/2026 | base 5e795e2 | PASS (árvore + histórico); `VITE_` do G4 pendente | `git-secrets-audit.md`, `auditoria-historico.md` |
+| Docker local | — | 0.3.0 | Pendente | `docker-*.png` |
+| Deploy Cloud Run | — | — | Pendente (projeto GCP) | `deploy-cloud-run.png` |
+| Testes de CORS | — | — | Pendente (G4) | — |
+| Rotatividade de tokens | — | 0.3.0 | Implementado; execução na Semana 8 | `rotacao-tokens.md` |
+| Monitoramento de latência | — | 0.3.0 | Script pronto | `latencia-*.md` |
 
 ### Classificação dos resultados
 
