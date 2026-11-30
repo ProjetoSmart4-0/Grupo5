@@ -5,7 +5,7 @@
 O `auth-gateway` é a portaria digital da plataforma. Ele autentica (JWT HMAC-SHA256), autoriza (RBAC com OPERATOR, ENGINEER, MANAGER e ADMIN) e encaminha as chamadas para os microsserviços de IoT (G1), Cobot (G2) e MES (G3). A SPA do G4 o acessa pelo rewrite `/api/*` da Vercel.
 
 ```
-SPA (Vercel, G4) ──/api/*──► auth-gateway (Cloud Run, G5) ──► /api/v1/telemetry → G1 iot-service
+SPA (Vercel, G4) ──/api/*──► auth-gateway (Render, G5)   ──► /api/v1/telemetry → G1 iot-service
                                JWT HS256 + RBAC + logs     ──► /api/v1/cobot     → G2 cobot-service
                                                            ──► /api/v1/mes       → G3 mes-service (Neon)
 ```
@@ -23,8 +23,10 @@ SPA (Vercel, G4) ──/api/*──► auth-gateway (Cloud Run, G5) ──► /a
 | `tests/test_integration.py` | Suíte PyTest de integração |
 | `tests/postman/` | Coleção Postman + ambientes (local, docker, cloudrun) sem valores |
 | `scripts/auditar_segredos.py` | Auditoria de segredos (árvore e histórico do Git) |
-| `docs/decisions/` | `rbac.md`, `rbac_whitelist_v1.md` |
-| `docs/deploy-cloud-run.md` | Deploy, Secret Manager e rotação dos tokens |
+| `docs/decisions/` | `rbac.md`, `rbac_whitelist_v1.md`, `adr-001-plataforma-render.md` |
+| `render.yaml` | Blueprint do deploy no Render (plataforma escolhida, ADR-001) |
+| `docs/deploy-render.md` | Deploy no Render, evidências e rotação dos tokens |
+| `docs/deploy-cloud-run.md` | Alternativa: deploy no GCP Cloud Run |
 | `docs/integracao-grupos.md` | O que cada grupo precisa fazer para integrar |
 | `docs/evidence/sprint3/` | Evidências, auditoria e ata de aceite |
 
