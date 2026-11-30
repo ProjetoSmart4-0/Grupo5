@@ -1,52 +1,87 @@
 // Matriz RBAC por rota (fonte: docs/decisions/rbac_whitelist_v1.md).
-// A primeira politica que combinar metodo + prefixo e aplicada.
+// Os caminhos sao os REAIS dos microsservicos:
+//   G1 iot-service  -> /api/v1/telemetry/*
+//   G2 cobot-service -> /api/v1/cobot/*
+//   G3 mes-service  -> /api/v1/mes/*
+// A primeira politica que combinar metodo + caminho e aplicada.
 // Rotas sem politica sao permitidas somente ao ADMIN (negacao por padrao).
 
 const LEITURA = ["GET", "HEAD"];
 const ESCRITA = ["POST", "PUT", "PATCH", "DELETE"];
 
+// Prefixos curtos (estilo do roteiro / rewrites da Vercel) traduzidos
+// para o caminho real do servico. Ex.: /api/mes/oee -> /api/v1/mes/oee
+const ALIASES = {
+  "/api/iot": "/api/v1/telemetry",
+  "/api/cobot": "/api/v1/cobot",
+  "/api/mes": "/api/v1/mes"
+};
+
 const POLITICAS = [
+  // ------------------------------------------------------------ G1 IoT
   {
-    prefixo: "/api/iot/commands",
+    prefixo: "/api/v1/telemetry/commands",
     metodos: ["POST"],
     perfis: ["OPERATOR", "ADMIN"],
-    descricao: "Comandos operacionais basicos (EMERGENCY_STOP tem bypass auditavel)"
+    descricao: "Comandos operacionais (EMERGENCY_STOP tem bypass auditavel)"
   },
   {
-    prefixo: "/api/iot/config",
+    prefixo: "/api/v1/telemetry/ingest",
+    metodos: ESCRITA,
+    perfis: ["ADMIN"],
+    descricao: "Ingestao da borda (a borda usa X-API-Key direto no iot-service)"
+  },
+  {
+    prefixo: "/api/v1/telemetry/config",
     metodos: ESCRITA,
     perfis: ["ENGINEER", "ADMIN"],
     descricao: "Configuracao tecnica da planta"
   },
   {
-    prefixo: "/api/iot",
+    prefixo: "/api/v1/telemetry",
     metodos: LEITURA,
     perfis: ["OPERATOR", "ENGINEER", "ADMIN"],
-    descricao: "Leitura de telemetria"
+    descricao: "Leitura de telemetria (status, historico, stream)"
   },
+
+  // ------------------------------------------------------------ G2 Cobot
   {
-    prefixo: "/api/cobot",
+    prefixo: "/api/v1/cobot",
     metodos: LEITURA,
     perfis: ["OPERATOR", "ENGINEER", "ADMIN"],
-    descricao: "Leitura do estado do cobot UR"
+    descricao: "Estado do robo UR, garra, inspecoes e streams"
   },
   {
-    prefixo: "/api/cobot",
+    prefixo: "/api/v1/cobot",
     metodos: ESCRITA,
     perfis: ["ENGINEER", "ADMIN"],
-    descricao: "Acionamento e calibracao do robo UR"
+    descricao: "Acionamento, garra, rotinas e registro de inspecao"
+  },
+
+  // ------------------------------------------------------------ G3 MES
+  {
+    padrao: /^\/api\/v1\/mes\/orders\/[^/]+\/pieces$/,
+    metodos: ["POST"],
+    perfis: ["ENGINEER", "MANAGER", "ADMIN"],
+    descricao: "Processamento de peca da ordem (automacao/inspecao)"
   },
   {
-    prefixo: "/api/mes",
-    metodos: LEITURA,
-    perfis: ["MANAGER", "ADMIN"],
-    descricao: "Relatorios, OEE e SSE"
+    prefixo: "/api/v1/mes/pieces",
+    metodos: ESCRITA,
+    perfis: ["ENGINEER", "ADMIN"],
+    descricao: "Inspecao, expedicao e eventos de peca"
   },
   {
-    prefixo: "/api/mes/orders",
+    prefixo: "/api/v1/mes/orders",
     metodos: ESCRITA,
     perfis: ["MANAGER", "ADMIN"],
-    descricao: "Ordens de producao"
+    descricao: "Ordens de producao (loja e gestor)"
+  },
+  {
+    prefixo: "/api/v1/mes",
+    metodos: LEITURA,
+    perfis: ["MANAGER", "ADMIN"],
+    descricao: "Ordens, estoque, pecas, OEE e SSE"
   }
 ];
 
@@ -54,12 +89,16 @@ function prefixoCasa(caminho, prefixo) {
   return caminho === prefixo || caminho.startsWith(prefixo + "/");
 }
 
+function politicaCasa(p, metodo, caminho) {
+  if (!p.metodos.includes(metodo)) {
+    return false;
+  }
+
+  return p.padrao ? p.padrao.test(caminho) : prefixoCasa(caminho, p.prefixo);
+}
+
 function encontrarPolitica(metodo, caminho) {
-  return (
-    POLITICAS.find(
-      (p) => p.metodos.includes(metodo) && prefixoCasa(caminho, p.prefixo)
-    ) || null
-  );
+  return POLITICAS.find((p) => politicaCasa(p, metodo, caminho)) || null;
 }
 
 function perfisPermitidos(metodo, caminho) {
@@ -67,4 +106,29 @@ function perfisPermitidos(metodo, caminho) {
   return politica ? politica.perfis : ["ADMIN"];
 }
 
-module.exports = { POLITICAS, prefixoCasa, encontrarPolitica, perfisPermitidos };
+// Converte um prefixo curto no caminho real (ou devolve o proprio caminho).
+function caminhoCanonico(caminho) {
+  for (const [curto, real] of Object.entries(ALIASES)) {
+    if (prefixoCasa(caminho, curto)) {
+      return real + caminho.slice(curto.length);
+    }
+  }
+
+  return caminho;
+}
+
+// Rotas de streaming (SSE): o EventSource do navegador nao envia cabecalhos,
+// entao o token pode vir na URL (?token= ou ?access_token=) somente nelas.
+function ehStreaming(caminho) {
+  return /\/(events|stream)(\/|$)/.test(caminho);
+}
+
+module.exports = {
+  ALIASES,
+  POLITICAS,
+  prefixoCasa,
+  encontrarPolitica,
+  perfisPermitidos,
+  caminhoCanonico,
+  ehStreaming
+};

@@ -5,9 +5,9 @@
 O `auth-gateway` é a portaria digital da plataforma. Ele autentica (JWT HMAC-SHA256), autoriza (RBAC com OPERATOR, ENGINEER, MANAGER e ADMIN) e encaminha as chamadas para os microsserviços de IoT (G1), Cobot (G2) e MES (G3). A SPA do G4 o acessa pelo rewrite `/api/*` da Vercel.
 
 ```
-SPA (Vercel, G4) ──/api/*──► auth-gateway (Cloud Run, G5) ──► /api/iot   → G1
-                               JWT HS256 + RBAC + logs     ──► /api/cobot → G2
-                                                           ──► /api/mes   → G3 (Neon)
+SPA (Vercel, G4) ──/api/*──► auth-gateway (Cloud Run, G5) ──► /api/v1/telemetry → G1 iot-service
+                               JWT HS256 + RBAC + logs     ──► /api/v1/cobot     → G2 cobot-service
+                                                           ──► /api/v1/mes       → G3 mes-service (Neon)
 ```
 
 ## Estrutura
@@ -17,7 +17,7 @@ SPA (Vercel, G4) ──/api/*──► auth-gateway (Cloud Run, G5) ──► /a
 | `contracts/openapi-spec.yaml` | Contrato OpenAPI 3.0 (fonte única de verdade) + `CHANGELOG.md` |
 | `services/auth-gateway/` | Gateway Node.js/Express (`server.js`, `src/`, `Dockerfile`) |
 | `services/auth-gateway/src/rbac.js` | Matriz RBAC por rota |
-| `services/auth-gateway/security.test.js` | Suíte de segurança (33 testes, `node --test`) |
+| `services/auth-gateway/security.test.js` | Suíte de segurança (41 testes, `node --test`) |
 | `services/auth-gateway/scripts/` | `.env` local, contas de login, matriz RBAC, latência |
 | `generate-test-tokens.py` | Tokens de teste de 24h (`unidade1-grupo1` a `unidade1-grupo5`) |
 | `tests/test_integration.py` | Suíte PyTest de integração |
@@ -41,8 +41,8 @@ Em outro terminal:
 
 ```powershell
 cd services\auth-gateway
-npm test                          # 33 testes
-node scripts\matriz-rbac.js       # 58 verificações rota x papel
+npm test                          # 41 testes
+node scripts\matriz-rbac.js       # 88 verificações rota x papel
 ```
 
 ## Docker
@@ -61,13 +61,15 @@ $env:BASE_URL="http://localhost:8080"; npm test; Remove-Item Env:BASE_URL
 | `GET /health` | pública |
 | `POST /api/auth/login`, `POST /api/auth/refresh` | pública (credenciais no corpo) |
 | `POST /api/auth/logout`, `GET /api/auth/me` | qualquer perfil autenticado |
-| `GET /api/iot/*` | OPERATOR, ENGINEER, ADMIN |
-| `POST /api/iot/commands` | OPERATOR, ADMIN (EMERGENCY_STOP: qualquer perfil, auditado) |
-| `POST /api/iot/config` | ENGINEER, ADMIN |
-| `GET /api/cobot/*` | OPERATOR, ENGINEER, ADMIN |
-| `POST /api/cobot/*` | ENGINEER, ADMIN |
-| `GET /api/mes/*` (OEE, SSE) | MANAGER, ADMIN |
-| `POST /api/mes/orders` | MANAGER, ADMIN |
+| `GET /api/v1/telemetry/*` (G1) | OPERATOR, ENGINEER, ADMIN |
+| `POST /api/v1/telemetry/commands` (G1) | OPERATOR, ADMIN (EMERGENCY_STOP: qualquer perfil, auditado) |
+| `GET /api/v1/cobot/*` (G2) | OPERATOR, ENGINEER, ADMIN |
+| `POST /api/v1/cobot/*` (G2) | ENGINEER, ADMIN |
+| `GET /api/v1/mes/*` (G3: ordens, estoque, OEE, SSE) | MANAGER, ADMIN |
+| `POST/PATCH /api/v1/mes/orders` (G3) | MANAGER, ADMIN |
+| `PATCH /api/v1/mes/pieces/*` (G3: inspeção, expedição) | ENGINEER, ADMIN |
+
+Prefixos curtos (`/api/iot`, `/api/cobot`, `/api/mes`) são traduzidos para os caminhos reais. Em rotas SSE o token pode vir na URL (`?token=`).
 
 Detalhes, payloads e códigos HTTP: `contracts/openapi-spec.yaml`.
 

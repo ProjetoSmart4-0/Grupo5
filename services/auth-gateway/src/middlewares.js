@@ -97,8 +97,9 @@ function cors(req, res, next) {
   next();
 }
 
-// Normaliza o caminho (resolve "..") para que RBAC e roteamento
-// usem exatamente o mesmo destino.
+// Normaliza o caminho (resolve "..") e traduz prefixos curtos
+// (/api/iot, /api/cobot, /api/mes) para o caminho real do servico,
+// para que RBAC e roteamento usem exatamente o mesmo destino.
 function normalizarCaminho(req, res, next) {
   const bruto = req.originalUrl.split("?")[0];
 
@@ -108,25 +109,46 @@ function normalizarCaminho(req, res, next) {
 
   const url = new URL(req.originalUrl, "http://gateway.local");
 
-  req.caminhoNormalizado = url.pathname;
+  req.caminhoNormalizado = rbac.caminhoCanonico(url.pathname);
   req.consulta = url.search;
+  req.parametros = url.searchParams;
 
   next();
+}
+
+// Le o token: cabecalho Authorization (padrao) ou, somente em GET de rotas
+// de streaming (SSE), o parametro ?token= ou ?access_token= da URL.
+function extrairToken(req) {
+  const authorization = req.headers.authorization;
+
+  if (authorization) {
+    return /^Bearer \S+$/i.test(authorization) ? authorization.split(" ")[1] : null;
+  }
+
+  if (req.method === "GET" && rbac.ehStreaming(req.caminhoNormalizado || "")) {
+    const daUrl = req.parametros && (req.parametros.get("token") || req.parametros.get("access_token"));
+
+    if (daUrl) {
+      req.tokenViaUrl = true;
+      return daUrl;
+    }
+  }
+
+  return null;
 }
 
 // Autenticacao JWT: retorna 401 se o token estiver ausente, invalido,
 // expirado, revogado ou sem as claims obrigatorias.
 function autenticarToken(req, res, next) {
-  const authorization = req.headers.authorization;
+  const token = extrairToken(req);
 
-  if (!authorization || !/^Bearer \S+$/i.test(authorization)) {
+  if (!token) {
     return negar(req, res, 401, "Token de acesso ausente ou invalido", "token_ausente");
   }
 
-  const token = authorization.split(" ")[1];
-
   try {
     req.usuario = tokens.validar(token, "access");
+    req.tokenAcesso = token;
     return next();
   } catch (erro) {
     if (erro instanceof tokens.ErroToken) {
@@ -163,10 +185,12 @@ function lerCorpoJson(req) {
   }
 }
 
+const COMANDOS_EMERGENCIA = ["EMERGENCY_STOP", "EMERGENCY"];
+
 function ehEmergencia(req) {
   if (
     req.method !== "POST" ||
-    !rbac.prefixoCasa(req.caminhoNormalizado, "/api/iot/commands")
+    !rbac.prefixoCasa(req.caminhoNormalizado, "/api/v1/telemetry/commands")
   ) {
     return false;
   }
@@ -175,7 +199,8 @@ function ehEmergencia(req) {
 
   return (
     !!corpo &&
-    (corpo.comando === "EMERGENCY_STOP" || corpo.command === "EMERGENCY_STOP")
+    (COMANDOS_EMERGENCIA.includes(corpo.command) ||
+      COMANDOS_EMERGENCIA.includes(corpo.comando))
   );
 }
 

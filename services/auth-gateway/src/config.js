@@ -111,11 +111,12 @@ const config = {
 
   USUARIOS: lerUsuarios(),
 
-  // Microsservicos internos (Cloud Run dos Grupos 2 e 3, broker/API do Grupo 1).
+  // Microsservicos (URL base, sem caminho). O caminho real e repassado inteiro.
+  // G1 iot-service: /api/v1/telemetry/* | G2 cobot-service: /api/v1/cobot/* | G3 mes-service: /api/v1/mes/*
   SERVICOS: {
-    "/api/iot": process.env.IOT_SERVICE_URL || null,
-    "/api/cobot": process.env.COBOT_SERVICE_URL || null,
-    "/api/mes": process.env.MES_SERVICE_URL || null
+    "/api/v1/telemetry": process.env.IOT_SERVICE_URL || null,
+    "/api/v1/cobot": process.env.COBOT_SERVICE_URL || null,
+    "/api/v1/mes": process.env.MES_SERVICE_URL || null
   },
 
   UPSTREAM_TIMEOUT_MS: Number(process.env.UPSTREAM_TIMEOUT_MS) || 10000,

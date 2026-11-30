@@ -7,30 +7,29 @@ Processo API-first: toda mudança de rota ou payload exige Pull Request revisado
 ### Adicionado
 
 - Rotas de autenticação do Grupo 5: `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me`.
-- Rotas do Grupo 1 (IoT): `GET /api/iot/telemetry`, `POST /api/iot/commands`, `POST /api/iot/config`.
-- Rotas do Grupo 2 (Cobot): `GET /api/cobot/status`, `POST /api/cobot/commands`.
-- Rotas do Grupo 3 (MES): `GET /api/mes/oee`, `GET /api/mes/oee/stream` (SSE), `GET /api/mes/orders`, `POST /api/mes/orders`.
+- Rotas reais do G1 (`/api/v1/telemetry/*`), G2 (`/api/v1/cobot/*`) e G3 (`/api/v1/mes/*`), com 35 operações e `x-rbac` em cada uma.
 - Extensão `x-rbac` em cada operação com os perfis autorizados (igual à matriz de `src/rbac.js`).
 - Respostas padronizadas: 400, 401, 403, 429, 501, 502 e 504.
-- Comando `EMERGENCY_STOP` com bypass auditável em `POST /api/iot/commands`.
+- Comando `EMERGENCY_STOP` (e `EMERGENCY`) com bypass auditável em `POST /api/v1/telemetry/commands`.
 - Servidores: local (3000), Docker (8080) e Cloud Run.
 - Claims JWT: `sub`, `role`, `origem`, `exp` (obrigatórias); `iat`, `jti`, `usuario`, `tipo` (opcionais).
 
-### Alterado (quebra de compatibilidade — exige revisão dos consumidores)
+### Alinhado com os repositórios dos grupos (30/11/2026)
 
-- `/api/v1/telemetry/status` → `/api/iot/telemetry`.
-- `/api/v1/telemetry/commands` → `/api/iot/commands`.
-- `/api/v1/mes/oee/dashboard` → `/api/mes/oee`.
-- Motivo: alinhar com os prefixos do roteiro da Sprint 3 e com os rewrites do `vercel.json` do Grupo 4 (`/api/auth/*`, `/api/iot/*`, `/api/cobot/*`, `/api/mes/*`).
+- Levantamento do código de G1, G2, G3 e G4: os serviços usam `/api/v1/telemetry/*` (G1 iot-service), `/api/v1/cobot/*` (G2 cobot-service) e `/api/v1/mes/*` (G3 mes-service).
+- O contrato e o Gateway passaram a usar esses **caminhos reais**. A renomeação para `/api/iot`, `/api/cobot` e `/api/mes` feita mais cedo na 0.3.0 foi desfeita.
+- Os prefixos curtos `/api/iot`, `/api/cobot` e `/api/mes` continuam aceitos e são traduzidos pelo Gateway (ex.: `/api/mes/oee` → `/api/v1/mes/oee`).
+- Rotas de streaming (SSE) aceitam o token pela URL (`?token=` ou `?access_token=`), porque o `EventSource` do navegador não envia cabeçalhos. O token também é repassado ao serviço no cabeçalho `Authorization`.
+- `ComandoPlanta` segue o formato do G1 (`command`: START, STOP, RESET, EMERGENCY, EMERGENCY_STOP). `NovaOrdemProducao` segue o formato do G3 (`block_type`, `base_color`, `boxes`).
 
 ### Pendências de ratificação
 
 | Item | Grupo responsável | Situação |
 |---|---|---|
-| Envelope de telemetria (`TelemetriaEnvelope`) e comandos (`ComandoPlanta`) | G1 | Proposta do G5 |
-| Estado e comandos do cobot (`EstadoCobot`, `ComandoCobot`) | G2 | Proposta do G5 |
-| OEE, SSE e ordens de produção | G3 | Proposta do G5 |
-| Rewrites `/api/*` no `vercel.json` e fluxo de login na SPA | G4 | Proposta do G5 |
+| Envelope de telemetria e comandos; divergência de RBAC (G1 libera MANAGER na leitura e ENGINEER nos comandos) | G1 | Aguardando decisão conjunta |
+| Rotas do cobot e remoção do segredo padrão no código | G2 | RBAC já compatível |
+| Proteção do mes-service (hoje sem autenticação) e perfis por rota | G3 | Proposta do G5 |
+| `vercel.json` com um único rewrite para o Gateway, login via `/api/auth/*`, remover `VITE_API_TOKEN`/`VITE_WS_TOKEN` | G4 | Ajuste necessário |
 
 ## Versão 0.2.0 — Sprint 2
 

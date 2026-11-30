@@ -106,15 +106,18 @@ PERFIS = ["OPERATOR", "ENGINEER", "MANAGER", "ADMIN"]
 
 # (metodo, caminho, corpo, perfis liberados)
 MATRIZ = [
-    ("GET", "/api/iot/telemetry", None, {"OPERATOR", "ENGINEER", "ADMIN"}),
-    ("POST", "/api/iot/commands", {"comando": "START"}, {"OPERATOR", "ADMIN"}),
-    ("POST", "/api/iot/config", {"parametro": "x", "valor": 1}, {"ENGINEER", "ADMIN"}),
-    ("GET", "/api/cobot/status", None, {"OPERATOR", "ENGINEER", "ADMIN"}),
-    ("POST", "/api/cobot/commands", {"comando": "MOVE_HOME"}, {"ENGINEER", "ADMIN"}),
+    ("GET", "/api/v1/telemetry/status", None, {"OPERATOR", "ENGINEER", "ADMIN"}),
+    ("POST", "/api/v1/telemetry/commands", {"command": "START"}, {"OPERATOR", "ADMIN"}),
+    ("POST", "/api/v1/telemetry/ingest", {}, {"ADMIN"}),
+    ("GET", "/api/v1/cobot/status", None, {"OPERATOR", "ENGINEER", "ADMIN"}),
+    ("POST", "/api/v1/cobot/gripper/grip", {}, {"ENGINEER", "ADMIN"}),
+    ("GET", "/api/v1/mes/oee", None, {"MANAGER", "ADMIN"}),
+    ("POST", "/api/v1/mes/orders", {"block_type": "UNICO", "base_color": "PRETA", "boxes": []}, {"MANAGER", "ADMIN"}),
+    ("PATCH", "/api/v1/mes/pieces/QR123/inspect", {"status": "INSPECTED_OK"}, {"ENGINEER", "ADMIN"}),
     ("GET", "/api/mes/oee", None, {"MANAGER", "ADMIN"}),
-    ("POST", "/api/mes/orders", {"produto": "kit-a", "quantidade": 1}, {"MANAGER", "ADMIN"}),
     ("GET", "/api/v1/test/admin", None, {"ADMIN"}),
 ]
+
 
 CASOS_RBAC = [(m, c, b, p, p in ok) for (m, c, b, ok) in MATRIZ for p in PERFIS]
 
@@ -148,9 +151,18 @@ def test_rotas_reais_sem_token_401():
         assert chamar(metodo, caminho, None, corpo).status_code == 401, caminho
 
 
+def test_sse_token_pela_url():
+    r = requests.get(BASE_URL + "/api/v1/mes/events", params={"token": token("MANAGER")},
+                     timeout=TIMEOUT, stream=True)
+    assert liberado(r.status_code)
+    r.close()
+    r2 = requests.get(BASE_URL + "/api/v1/mes/oee", params={"token": token("MANAGER")}, timeout=TIMEOUT)
+    assert r2.status_code == 401
+
+
 def test_emergency_stop_sempre_passa():
     for perfil in PERFIS:
-        r = chamar("POST", "/api/iot/commands", token(perfil), {"comando": "EMERGENCY_STOP"})
+        r = chamar("POST", "/api/v1/telemetry/commands", token(perfil), {"command": "EMERGENCY_STOP"})
         assert liberado(r.status_code), f"{perfil}: obtido {r.status_code}"
 
 
@@ -173,9 +185,9 @@ def test_fluxo_completo_login_refresh_logout():
     assert tokens["role"] == "OPERATOR"
 
     # Rota permitida ao OPERATOR e rota bloqueada.
-    assert liberado(chamar("GET", "/api/iot/telemetry", tokens["access_token"]).status_code)
-    assert chamar("POST", "/api/cobot/commands", tokens["access_token"],
-                  {"comando": "MOVE_HOME"}).status_code == 403
+    assert liberado(chamar("GET", "/api/v1/telemetry/status", tokens["access_token"]).status_code)
+    assert chamar("POST", "/api/v1/cobot/gripper/grip", tokens["access_token"],
+                  {}).status_code == 403
 
     # Refresh renova; o refresh antigo nao pode ser reutilizado.
     r2 = requests.post(BASE_URL + "/api/auth/refresh",

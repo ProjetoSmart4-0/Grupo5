@@ -60,6 +60,11 @@ async function encaminhar(req, res) {
     headers["x-user-usuario"] = String(req.usuario.usuario);
   }
 
+  // Token recebido pela URL (SSE): repassa tambem no cabecalho padrao.
+  if (!headers.authorization && req.tokenAcesso) {
+    headers.authorization = `Bearer ${req.tokenAcesso}`;
+  }
+
   headers["x-request-id"] = req.requestId;
   headers["x-forwarded-for"] = req.ip || "";
 

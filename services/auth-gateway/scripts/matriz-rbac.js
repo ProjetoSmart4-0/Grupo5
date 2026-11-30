@@ -26,14 +26,19 @@ if (!SEGREDO) {
 const PERFIS = ["OPERATOR", "ENGINEER", "MANAGER", "ADMIN"];
 
 const ROTAS = [
-  { metodo: "GET", caminho: "/api/iot/telemetry" },
-  { metodo: "POST", caminho: "/api/iot/commands", corpo: { comando: "START", estacao: "processo" } },
-  { metodo: "POST", caminho: "/api/iot/config", corpo: { parametro: "tempo_ciclo", valor: 10 } },
-  { metodo: "GET", caminho: "/api/cobot/status" },
-  { metodo: "POST", caminho: "/api/cobot/commands", corpo: { comando: "MOVE_HOME" } },
-  { metodo: "GET", caminho: "/api/mes/oee" },
-  { metodo: "GET", caminho: "/api/mes/orders" },
-  { metodo: "POST", caminho: "/api/mes/orders", corpo: { produto: "kit-a", quantidade: 1 } },
+  { metodo: "GET", caminho: "/api/v1/telemetry/status" },
+  { metodo: "GET", caminho: "/api/v1/telemetry/history" },
+  { metodo: "POST", caminho: "/api/v1/telemetry/commands", corpo: { command: "START" } },
+  { metodo: "POST", caminho: "/api/v1/telemetry/ingest", corpo: {} },
+  { metodo: "GET", caminho: "/api/v1/cobot/status" },
+  { metodo: "POST", caminho: "/api/v1/cobot/gripper/grip", corpo: {} },
+  { metodo: "POST", caminho: "/api/v1/cobot/routines", corpo: { routine: "pick_place" } },
+  { metodo: "GET", caminho: "/api/v1/mes/oee" },
+  { metodo: "GET", caminho: "/api/v1/mes/orders" },
+  { metodo: "POST", caminho: "/api/v1/mes/orders", corpo: { block_type: "UNICO", base_color: "PRETA", boxes: [] } },
+  { metodo: "POST", caminho: "/api/v1/mes/orders/42/pieces", corpo: { qr_code: "QR123" } },
+  { metodo: "PATCH", caminho: "/api/v1/mes/pieces/QR123/inspect", corpo: { status: "INSPECTED_OK" } },
+  { metodo: "GET", caminho: "/api/mes/oee", alias: "/api/v1/mes/oee" },
   { metodo: "GET", caminho: "/api/v1/test/admin" }
 ];
 
@@ -65,7 +70,7 @@ function esperadoPara(rota, role) {
   const permitidos =
     rota.caminho === "/api/v1/test/admin"
       ? ["ADMIN"]
-      : perfisPermitidos(rota.metodo, rota.caminho);
+      : perfisPermitidos(rota.metodo, rota.alias || rota.caminho);
 
   return permitidos.includes(role) ? "liberado" : 403;
 }
@@ -101,8 +106,8 @@ async function main() {
   // EMERGENCY_STOP sempre passa para qualquer perfil autenticado.
   const emergencia = {
     metodo: "POST",
-    caminho: "/api/iot/commands",
-    corpo: { comando: "EMERGENCY_STOP" }
+    caminho: "/api/v1/telemetry/commands",
+    corpo: { command: "EMERGENCY_STOP" }
   };
 
   for (const role of PERFIS) {

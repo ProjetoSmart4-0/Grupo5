@@ -1,59 +1,57 @@
 openapi: 3.0.3
-
 info:
   title: SMART 4.0 - Planta N2 API
-  description: >
-    Contrato unico (API-first) das APIs da Planta N2 SMART 4.0, exposto pelo
-    auth-gateway do Grupo 5. Sprint 3 - Seguranca, governanca e integracao.
+  description: 'Contrato unico (API-first) das APIs da Planta N2 SMART 4.0, exposto pelo auth-gateway
+    do Grupo 5.
 
 
-    Todas as rotas /api/* (exceto login e refresh) exigem JWT HS256 com as
-    claims sub, role, origem e exp. O Gateway aplica o RBAC por rota
-    (extensao x-rbac) e encaminha a requisicao ao microsservico responsavel
-    (G1 IoT, G2 Cobot, G3 MES), repassando a identidade validada nos
-    cabecalhos X-User-Sub, X-User-Role e X-User-Origem.
+    Os caminhos sao os REAIS de cada microsservico (/api/v1/telemetry, /api/v1/cobot, /api/v1/mes), levantados
+    nos repositorios dos grupos em 30/11/2026. O Gateway tambem aceita os prefixos curtos /api/iot, /api/cobot
+    e /api/mes, traduzidos para os caminhos reais.
 
 
-    Enquanto um microsservico nao estiver integrado, o Gateway responde 501.
-    Payloads de IoT, Cobot e MES sao a proposta do Grupo 5 e dependem de
-    ratificacao dos grupos responsaveis (ver contracts/CHANGELOG.md).
+    Todas as rotas /api/* (exceto login e refresh) exigem JWT HS256 com as claims sub, role, origem e
+    exp. O Gateway aplica o RBAC por rota (x-rbac) e repassa a identidade validada em X-User-Sub, X-User-Role
+    e X-User-Origem. Em rotas de streaming (SSE) o token pode vir na URL (?token= ou ?access_token=),
+    pois o EventSource do navegador nao envia cabecalhos.
+
+
+    Payloads detalhados pertencem a cada grupo e dependem de ratificacao (ver contracts/CHANGELOG.md).'
   version: 0.3.0
   license:
     name: Uso academico
     url: https://opensource.org/licenses/MIT
-
 servers:
-  - url: http://localhost:3000
-    description: Desenvolvimento local
-  - url: http://localhost:8080
-    description: Conteiner Docker local
-  - url: https://{servico}.run.app
-    description: GCP Cloud Run (auth-gateway)
-    variables:
-      servico:
-        default: smart40-auth-gateway
-        description: Prefixo da URL atribuida pelo Cloud Run
-
+- url: http://localhost:3000
+  description: Desenvolvimento local
+- url: http://localhost:8080
+  description: Conteiner Docker local
+- url: https://{servico}.run.app
+  description: GCP Cloud Run (auth-gateway)
+  variables:
+    servico:
+      default: smart40-auth-gateway
+      description: Prefixo da URL atribuida pelo Cloud Run
 security:
-  - BearerAuth: []
-
+- BearerAuth: []
 tags:
-  - name: Gateway
-    description: Saude e testes de seguranca do auth-gateway
-  - name: Autenticacao
-    description: Login, refresh e logout (Grupo 5)
-  - name: IoT
-    description: Telemetria e comandos da planta (Grupo 1)
-  - name: Cobot
-    description: Robo colaborativo UR CB3 (Grupo 2)
-  - name: MES
-    description: OEE e ordens de producao (Grupo 3)
-
+- name: Gateway
+  description: Saude e testes de seguranca do auth-gateway
+- name: Autenticacao
+  description: Login, refresh e logout (Grupo 5)
+- name: G1 · IoT (iot-service)
+  description: Telemetria da bancada e comandos (repositorio IoT-CLP-Siemens-e-Ingest-de-Telemetria-Borda-)
+- name: G2 · Cobot (cobot-service)
+  description: Robo UR, garra e inspecao por visao (repositorio Robo-Colaborativo-Vis-o-e-Rastreabilidade-)
+- name: G3 · MES (mes-service)
+  description: Ordens, estoque, pecas e OEE (repositorio MES---Database-Serveless-SQL-; contrato detalhado
+    em /openapi.json do mes-service)
 paths:
   /health:
     get:
       operationId: consultarSaudeGateway
-      tags: [Gateway]
+      tags:
+      - Gateway
       summary: Verificar se o Gateway esta ativo
       security: []
       responses:
@@ -63,15 +61,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Saude'
-
   /api/auth/login:
     post:
       operationId: login
-      tags: [Autenticacao]
+      tags:
+      - Autenticacao
       summary: Autenticar usuario e emitir tokens
-      description: >
-        Publica. Limite de tentativas por IP por minuto (HTTP 429).
-        Exposta na SPA pelo rewrite /api/auth/* da Vercel (sem CORS).
+      description: 'Publica. Limite de tentativas por IP por minuto (HTTP 429). Exposta na SPA pelo rewrite
+        /api/auth/* da Vercel (sem CORS).
+
+        '
       security: []
       x-rbac: publica
       requestBody:
@@ -93,15 +92,16 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /api/auth/refresh:
     post:
       operationId: renovarToken
-      tags: [Autenticacao]
+      tags:
+      - Autenticacao
       summary: Renovar o access token
-      description: >
-        Publica. O refresh token utilizado e revogado (rotacao): cada refresh
-        token so pode ser usado uma vez.
+      description: 'Publica. O refresh token utilizado e revogado (rotacao): cada refresh token so pode
+        ser usado uma vez.
+
+        '
       security: []
       x-rbac: publica
       requestBody:
@@ -121,13 +121,17 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-
   /api/auth/logout:
     post:
       operationId: logout
-      tags: [Autenticacao]
+      tags:
+      - Autenticacao
       summary: Revogar o access token (e opcionalmente o refresh token)
-      x-rbac: [OPERATOR, ENGINEER, MANAGER, ADMIN]
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - MANAGER
+      - ADMIN
       requestBody:
         required: false
         content:
@@ -139,13 +143,17 @@ paths:
           description: Tokens revogados
         '401':
           $ref: '#/components/responses/Unauthorized'
-
   /api/auth/me:
     get:
       operationId: consultarUsuarioAtual
-      tags: [Autenticacao]
+      tags:
+      - Autenticacao
       summary: Consultar a identidade do token
-      x-rbac: [OPERATOR, ENGINEER, MANAGER, ADMIN]
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - MANAGER
+      - ADMIN
       responses:
         '200':
           description: Identidade do token
@@ -155,14 +163,15 @@ paths:
                 $ref: '#/components/schemas/Identidade'
         '401':
           $ref: '#/components/responses/Unauthorized'
-
   /api/v1/test/admin:
     get:
       operationId: testarAcessoAdmin
-      tags: [Gateway]
+      tags:
+      - Gateway
       summary: Rota demonstrativa exclusiva do ADMIN
       description: Usada pelos testes de seguranca. Nao e uma funcionalidade da planta.
-      x-rbac: [ADMIN]
+      x-rbac:
+      - ADMIN
       responses:
         '200':
           description: Acesso autorizado
@@ -184,23 +193,19 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-
-  /api/iot/telemetry:
+  /api/v1/telemetry/status:
     get:
-      operationId: consultarTelemetria
-      tags: [IoT]
-      summary: Consultar a telemetria consolidada da planta
-      description: Envelope de telemetria publicado pelo Node-RED (G1).
-      x-rbac: [OPERATOR, ENGINEER, ADMIN]
-      parameters:
-        - name: estacao
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/Estacao'
+      operationId: consultarStatusTelemetria
+      tags:
+      - G1 · IoT (iot-service)
+      summary: Estado atual da planta
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
       responses:
         '200':
-          description: Telemetria atual
+          description: Ultima telemetria
           content:
             application/json:
               schema:
@@ -215,32 +220,63 @@ paths:
           $ref: '#/components/responses/BadGateway'
         '504':
           $ref: '#/components/responses/GatewayTimeout'
-
-  /api/iot/commands:
+  /api/v1/telemetry/history:
+    get:
+      operationId: consultarHistoricoTelemetria
+      tags:
+      - G1 · IoT (iot-service)
+      summary: Historico de telemetria
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lista de leituras
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TelemetriaEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/telemetry/commands:
     post:
       operationId: enviarComandoPlanta
-      tags: [IoT]
-      summary: Enviar um comando operacional
-      description: >
-        OPERATOR e ADMIN. O comando EMERGENCY_STOP e aceito para qualquer perfil
-        autenticado (bypass auditavel). A emergencia fisica e os intertravamentos
-        locais prevalecem sobre qualquer comando de software. A escrita no CLP
-        depende de autorizacao formal do responsavel pela automacao (G1).
-      x-rbac: [OPERATOR, ADMIN]
-      x-rbac-bypass: EMERGENCY_STOP (qualquer perfil autenticado)
+      tags:
+      - G1 · IoT (iot-service)
+      summary: Enviar comando operacional
+      x-rbac:
+      - OPERATOR
+      - ADMIN
+      description: EMERGENCY_STOP/EMERGENCY passa para qualquer perfil autenticado (bypass auditavel).
+        A emergencia fisica e os intertravamentos locais prevalecem. Escrita no CLP so com autorizacao
+        formal do responsavel pela automacao.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ComandoPlanta'
+      x-rbac-bypass: EMERGENCY_STOP e EMERGENCY (qualquer perfil autenticado)
       responses:
         '202':
-          description: Comando aceito pela borda
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ComandoAceito'
+          description: Comando aceito
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -253,22 +289,24 @@ paths:
           $ref: '#/components/responses/BadGateway'
         '504':
           $ref: '#/components/responses/GatewayTimeout'
-
-  /api/iot/config:
+  /api/v1/telemetry/ingest:
     post:
-      operationId: alterarConfiguracaoPlanta
-      tags: [IoT]
-      summary: Alterar um parametro tecnico
-      x-rbac: [ENGINEER, ADMIN]
+      operationId: ingerirTelemetria
+      tags:
+      - G1 · IoT (iot-service)
+      summary: Ingestao direta (uso interno)
+      x-rbac:
+      - ADMIN
+      description: A borda/bridge envia direto ao iot-service com X-API-Key; via Gateway apenas ADMIN.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ParametroTecnico'
+              $ref: '#/components/schemas/TelemetriaEnvelope'
       responses:
         '200':
-          description: Parametro alterado
+          description: Gravado
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -277,78 +315,109 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '501':
           $ref: '#/components/responses/NotImplemented'
-
-  /api/cobot/status:
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/status:
     get:
       operationId: consultarEstadoCobot
-      tags: [Cobot]
-      summary: Consultar o estado do robo UR CB3
-      x-rbac: [OPERATOR, ENGINEER, ADMIN]
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Estado do robo UR (gemeo digital)
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
       responses:
         '200':
-          description: Estado atual do cobot
+          description: Estado
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EstadoCobot'
+                type: object
+                additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '501':
           $ref: '#/components/responses/NotImplemented'
-
-  /api/cobot/commands:
-    post:
-      operationId: acionarCobot
-      tags: [Cobot]
-      summary: Acionar ou calibrar o robo UR CB3
-      x-rbac: [ENGINEER, ADMIN]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ComandoCobot'
-      responses:
-        '202':
-          description: Comando aceito
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-
-  /api/mes/oee:
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/gripper/status:
     get:
-      operationId: consultarOEE
-      tags: [MES]
-      summary: Consultar os indicadores OEE
-      x-rbac: [MANAGER, ADMIN]
+      operationId: consultarGarra
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Estado da garra SCHUNK
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
       responses:
         '200':
-          description: Indicadores OEE
+          description: Estado da garra
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OEE'
+                type: object
+                additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '501':
           $ref: '#/components/responses/NotImplemented'
-
-  /api/mes/oee/stream:
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/inspections:
     get:
-      operationId: acompanharOEE
-      tags: [MES]
-      summary: Acompanhar o OEE em tempo real (SSE)
-      description: Fluxo Server-Sent Events; cada evento contem um objeto OEE.
-      x-rbac: [MANAGER, ADMIN]
+      operationId: listarInspecoes
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Inspecoes de qualidade (QR Code)
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/events/stream:
+    get:
+      operationId: streamEventosCobot
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Eventos do cobot (SSE)
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
+      security:
+      - BearerAuth: []
+      - TokenQuery: []
       responses:
         '200':
           description: Fluxo SSE
@@ -356,40 +425,387 @@ paths:
             text/event-stream:
               schema:
                 type: string
-                example: 'data: {"disponibilidade":0.92,"desempenho":0.88,"qualidade":0.99,"oee":0.80}'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '501':
           $ref: '#/components/responses/NotImplemented'
-
-  /api/mes/orders:
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/telemetry/stream:
     get:
-      operationId: listarOrdensProducao
-      tags: [MES]
-      summary: Listar as ordens de producao
-      x-rbac: [MANAGER, ADMIN]
+      operationId: streamTelemetriaCobot
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Telemetria do robo (SSE)
+      x-rbac:
+      - OPERATOR
+      - ENGINEER
+      - ADMIN
+      security:
+      - BearerAuth: []
+      - TokenQuery: []
       responses:
         '200':
-          description: Lista de ordens
+          description: Fluxo SSE
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/gripper/grip:
+    post:
+      operationId: garraGrip
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: 'Garra: grip'
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Aceito
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/OrdemProducao'
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '501':
           $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/gripper/release:
     post:
-      operationId: criarOrdemProducao
-      tags: [MES]
-      summary: Criar uma ordem de producao
-      x-rbac: [MANAGER, ADMIN]
+      operationId: garraRelease
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: 'Garra: release'
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/gripper/position:
+    post:
+      operationId: garraPosition
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: 'Garra: position'
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/gripper/command:
+    post:
+      operationId: garraCommand
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: 'Garra: command'
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Aceito
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/routines:
+    post:
+      operationId: dispararRotina
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Disparar rotina pick-and-place
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '202':
+          description: Enfileirada
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/inspection:
+    post:
+      operationId: registrarInspecao
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Registrar resultado da inspecao
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/cobot/telemetry:
+    post:
+      operationId: ingerirTelemetriaCobot
+      tags:
+      - G2 · Cobot (cobot-service)
+      summary: Ingestao de telemetria do robo
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Recebido
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/health:
+    get:
+      operationId: saudeMES
+      tags:
+      - G3 · MES (mes-service)
+      summary: Saude do MES (via Gateway)
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      responses:
+        '200':
+          description: MES ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/inventory:
+    get:
+      operationId: consultarEstoque
+      tags:
+      - G3 · MES (mes-service)
+      summary: Estoque (capacidade fixa)
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      responses:
+        '200':
+          description: Estoque
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/orders:
+    get:
+      operationId: listarOrdens
+      tags:
+      - G3 · MES (mes-service)
+      summary: Listar ordens de producao
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      responses:
+        '200':
+          description: Ordens
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+    post:
+      operationId: criarOrdem
+      tags:
+      - G3 · MES (mes-service)
+      summary: Criar ordem (loja e gestor)
+      x-rbac:
+      - MANAGER
+      - ADMIN
       requestBody:
         required: true
         content:
@@ -402,7 +818,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrdemProducao'
+                type: object
+                additionalProperties: true
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -411,20 +828,345 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '501':
           $ref: '#/components/responses/NotImplemented'
-
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/orders/{order_id}:
+    get:
+      operationId: consultarOrdem
+      tags:
+      - G3 · MES (mes-service)
+      summary: Consultar ordem
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Ordem
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+    patch:
+      operationId: atualizarOrdem
+      tags:
+      - G3 · MES (mes-service)
+      summary: Atualizar status/defeitos da ordem
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Ordem atualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/orders/{order_id}/pieces:
+    post:
+      operationId: processarPeca
+      tags:
+      - G3 · MES (mes-service)
+      summary: Processar peca da ordem (QR)
+      x-rbac:
+      - ENGINEER
+      - MANAGER
+      - ADMIN
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - qr_code
+              properties:
+                qr_code:
+                  type: string
+      responses:
+        '201':
+          description: Peca processada
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/pieces:
+    get:
+      operationId: listarPecas
+      tags:
+      - G3 · MES (mes-service)
+      summary: Listar pecas
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      responses:
+        '200':
+          description: Pecas
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/pieces/{qr_code}:
+    get:
+      operationId: consultarPeca
+      tags:
+      - G3 · MES (mes-service)
+      summary: Consultar peca e historico
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      parameters:
+      - name: qr_code
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Peca
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/pieces/{qr_code}/inspect:
+    patch:
+      operationId: inspecionarPeca
+      tags:
+      - G3 · MES (mes-service)
+      summary: Registrar inspecao OK/NOK
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      parameters:
+      - name: qr_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - INSPECTED_OK
+                  - INSPECTED_NOK
+      responses:
+        '200':
+          description: Peca atualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/pieces/{qr_code}/expedite:
+    patch:
+      operationId: expedirPeca
+      tags:
+      - G3 · MES (mes-service)
+      summary: Expedir peca aprovada
+      x-rbac:
+      - ENGINEER
+      - ADMIN
+      parameters:
+      - name: qr_code
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Peca expedida
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/oee:
+    get:
+      operationId: consultarOEE
+      tags:
+      - G3 · MES (mes-service)
+      summary: Indicadores OEE
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      responses:
+        '200':
+          description: OEE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OEE'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/mes/events:
+    get:
+      operationId: streamOrdens
+      tags:
+      - G3 · MES (mes-service)
+      summary: Eventos das ordens (SSE)
+      x-rbac:
+      - MANAGER
+      - ADMIN
+      security:
+      - BearerAuth: []
+      - TokenQuery: []
+      responses:
+        '200':
+          description: Fluxo SSE
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: >
-        JWT assinado com HMAC-SHA256 (HS256). Claims obrigatorias: sub (grupo),
-        role (OPERATOR, ENGINEER, MANAGER, ADMIN), origem (unidade1-grupo1 a
-        unidade1-grupo5, igual a sub) e exp. Claims opcionais: iat, jti,
-        usuario e tipo (access ou refresh; refresh nao e aceito nas rotas).
-        Tokens de teste: validade de 24 horas. Login: access 1h, refresh 7d.
+      description: 'JWT assinado com HMAC-SHA256 (HS256). Claims obrigatorias: sub (grupo), role (OPERATOR,
+        ENGINEER, MANAGER, ADMIN), origem (unidade1-grupo1 a unidade1-grupo5, igual a sub) e exp. Claims
+        opcionais: iat, jti, usuario e tipo (access ou refresh; refresh nao e aceito nas rotas). Tokens
+        de teste: validade de 24 horas. Login: access 1h, refresh 7d.
 
+        '
+    TokenQuery:
+      type: apiKey
+      in: query
+      name: token
+      description: Somente em GET de rotas de streaming (SSE). Tambem aceito como access_token.
   responses:
     BadRequest:
       description: Requisicao invalida
@@ -468,16 +1210,15 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Erro'
-
   schemas:
     Erro:
       type: object
-      required: [erro]
+      required:
+      - erro
       properties:
         erro:
           type: string
           example: Usuario sem permissao
-
     Saude:
       type: object
       properties:
@@ -490,18 +1231,26 @@ components:
         versao:
           type: string
           example: 0.3.0
-
     Perfil:
       type: string
-      enum: [OPERATOR, ENGINEER, MANAGER, ADMIN]
-
+      enum:
+      - OPERATOR
+      - ENGINEER
+      - MANAGER
+      - ADMIN
     Origem:
       type: string
-      enum: [unidade1-grupo1, unidade1-grupo2, unidade1-grupo3, unidade1-grupo4, unidade1-grupo5]
-
+      enum:
+      - unidade1-grupo1
+      - unidade1-grupo2
+      - unidade1-grupo3
+      - unidade1-grupo4
+      - unidade1-grupo5
     LoginRequest:
       type: object
-      required: [usuario, senha]
+      required:
+      - usuario
+      - senha
       properties:
         usuario:
           type: string
@@ -509,17 +1258,20 @@ components:
         senha:
           type: string
           format: password
-
     RefreshRequest:
       type: object
-      required: [refresh_token]
+      required:
+      - refresh_token
       properties:
         refresh_token:
           type: string
-
     TokenResponse:
       type: object
-      required: [access_token, refresh_token, token_type, expires_in]
+      required:
+      - access_token
+      - refresh_token
+      - token_type
+      - expires_in
       properties:
         access_token:
           type: string
@@ -538,7 +1290,6 @@ components:
           $ref: '#/components/schemas/Perfil'
         origem:
           $ref: '#/components/schemas/Origem'
-
     Identidade:
       type: object
       properties:
@@ -553,132 +1304,95 @@ components:
           $ref: '#/components/schemas/Origem'
         exp:
           type: integer
-
-    Estacao:
-      type: string
-      enum: [estoque, processo, montagem, expedicao]
-
     TelemetriaEnvelope:
       type: object
-      description: Proposta - aguardando ratificacao do G1.
-      required: [timestamp, origem, estacoes]
+      description: Mensagem agregada da borda (G1, schema_version 1.x).
+      required:
+      - schema_version
+      - msg_id
+      - machine_id
+      - timestamp
       properties:
+        schema_version:
+          type: string
+          example: '1.1'
+        msg_id:
+          type: string
+        machine_id:
+          type: string
+          example: SMART-40-PLANTA-N2
         timestamp:
           type: string
           format: date-time
-        origem:
+        machine_state:
           type: string
-          example: node-red-bancada
-        estacoes:
+          example: RUNNING
+        belt_running:
+          type: boolean
+        buttons:
+          type: object
+          additionalProperties:
+            type: boolean
+        stations:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+    ComandoPlanta:
+      type: object
+      description: Formato do iot-service (G1).
+      required:
+      - command
+      properties:
+        command:
+          type: string
+          enum:
+          - START
+          - STOP
+          - RESET
+          - EMERGENCY
+          - EMERGENCY_STOP
+        parameters:
+          type: object
+          additionalProperties: true
+          nullable: true
+    OEE:
+      type: object
+      description: Calculo do mes-service (G3).
+      additionalProperties: true
+      properties:
+        oee_percent:
+          type: number
+        availability_percent:
+          type: number
+        performance_percent:
+          type: number
+        quality_percent:
+          type: number
+    NovaOrdemProducao:
+      type: object
+      description: Formato do mes-service (G3).
+      required:
+      - block_type
+      - base_color
+      - boxes
+      properties:
+        block_type:
+          type: string
+          enum:
+          - UNICO
+          - DUPLO
+          - TRIPLO
+        base_color:
+          type: string
+          example: PRETA
+        boxes:
           type: array
           items:
             type: object
             properties:
-              estacao:
-                $ref: '#/components/schemas/Estacao'
-              clp:
-                type: string
-                example: 192.168.150.10
-              online:
-                type: boolean
-              sinais:
-                type: object
-                additionalProperties: true
-
-    ComandoPlanta:
-      type: object
-      description: Proposta - aguardando ratificacao do G1.
-      required: [comando]
-      properties:
-        comando:
-          type: string
-          enum: [START, STOP, RESET, EMERGENCY_STOP]
-        estacao:
-          $ref: '#/components/schemas/Estacao'
-
-    ComandoAceito:
-      type: object
-      properties:
-        id:
-          type: string
-        status:
-          type: string
-          example: aceito
-
-    ParametroTecnico:
-      type: object
-      required: [parametro, valor]
-      properties:
-        parametro:
-          type: string
-          example: tempo_ciclo
-        valor:
-          oneOf:
-            - type: number
-            - type: string
-            - type: boolean
-
-    EstadoCobot:
-      type: object
-      description: Proposta - aguardando ratificacao do G2.
-      properties:
-        estado:
-          type: string
-          example: PARADO
-        programa:
-          type: string
-          nullable: true
-        posicao:
-          type: array
-          items:
-            type: number
-
-    ComandoCobot:
-      type: object
-      description: Proposta - aguardando ratificacao do G2.
-      required: [comando]
-      properties:
-        comando:
-          type: string
-          enum: [MOVE_HOME, START_PROGRAM, STOP_PROGRAM, CALIBRAR]
-        programa:
-          type: string
-
-    OEE:
-      type: object
-      description: Proposta - aguardando ratificacao do G3.
-      properties:
-        disponibilidade:
-          type: number
-        desempenho:
-          type: number
-        qualidade:
-          type: number
-        oee:
-          type: number
-        periodo:
-          type: string
-
-    NovaOrdemProducao:
-      type: object
-      required: [produto, quantidade]
-      properties:
-        produto:
-          type: string
-        quantidade:
-          type: integer
-          minimum: 1
-
-    OrdemProducao:
-      allOf:
-        - $ref: '#/components/schemas/NovaOrdemProducao'
-        - type: object
-          properties:
-            id:
-              type: string
-            status:
-              type: string
-              enum: [CRIADA, EM_EXECUCAO, CONCLUIDA, CANCELADA]
-            criadaEm:
-              type: string
-              format: date-time
+              plaque_colors:
+                type: array
+                items:
+                  type: string
+                minItems: 3
+                maxItems: 3

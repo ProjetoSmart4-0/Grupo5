@@ -47,8 +47,16 @@ app.get("/api/v1/test/admin", m.autorizarPerfil("ADMIN"), (req, res) => {
 });
 
 // Rotas reais: RBAC por rota + encaminhamento ao microsservico.
+// Caminhos reais (/api/v1/...) e prefixos curtos (/api/iot, /api/cobot, /api/mes).
 app.use(
-  ["/api/iot", "/api/cobot", "/api/mes"],
+  [
+    "/api/v1/telemetry",
+    "/api/v1/cobot",
+    "/api/v1/mes",
+    "/api/iot",
+    "/api/cobot",
+    "/api/mes"
+  ],
   express.raw({ type: () => true, limit: "1mb" }),
   m.autorizarPorPolitica,
   encaminhar

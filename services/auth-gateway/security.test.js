@@ -5,8 +5,9 @@
 //   set "BASE_URL=http://localhost:8080" && npm test   -> Docker
 //
 // Testes 1-11: JWT e RBAC (rota demonstrativa).
-// Testes 12-25: rotas reais (/api/iot, /api/cobot, /api/mes) e EMERGENCY_STOP.
-// Testes 26-33: login, refresh, logout (exigem TEST_LOGIN_PASSWORD no .env).
+// Testes 12-33: rotas reais (/api/v1/telemetry, /api/v1/cobot, /api/v1/mes),
+//              prefixos curtos, SSE com token na URL e EMERGENCY_STOP.
+// Testes 34-41: login, refresh, logout (exigem TEST_LOGIN_PASSWORD no .env).
 
 require("dotenv").config();
 
@@ -125,83 +126,84 @@ test("11 Algoritmo HS384 deve retornar HTTP 401", async () => {
 });
 
 // ---------------------------------------------------------------- Rotas reais
+// Caminhos reais dos servicos: G1 /api/v1/telemetry, G2 /api/v1/cobot, G3 /api/v1/mes.
 
-test("12 /api/iot sem token deve retornar HTTP 401", async () => {
-  assert.equal((await requisitar("GET", "/api/iot/telemetry")).status, 401);
+test("12 /api/v1/telemetry sem token deve retornar HTTP 401", async () => {
+  assert.equal((await requisitar("GET", "/api/v1/telemetry/status")).status, 401);
 });
 
-test("13 /api/cobot sem token deve retornar HTTP 401", async () => {
-  assert.equal((await requisitar("GET", "/api/cobot/status")).status, 401);
+test("13 /api/v1/cobot sem token deve retornar HTTP 401", async () => {
+  assert.equal((await requisitar("GET", "/api/v1/cobot/status")).status, 401);
 });
 
-test("14 /api/mes sem token deve retornar HTTP 401", async () => {
-  assert.equal((await requisitar("GET", "/api/mes/oee")).status, 401);
+test("14 /api/v1/mes sem token deve retornar HTTP 401", async () => {
+  assert.equal((await requisitar("GET", "/api/v1/mes/oee")).status, 401);
 });
 
 test("15 OPERATOR lendo telemetria deve ser liberado", async () => {
-  assertLiberado((await requisitar("GET", "/api/iot/telemetry", { token: gerarToken("OPERATOR") })).status);
+  assertLiberado((await requisitar("GET", "/api/v1/telemetry/status", { token: gerarToken("OPERATOR") })).status);
 });
 
 test("16 MANAGER lendo telemetria deve retornar HTTP 403", async () => {
-  const r = await requisitar("GET", "/api/iot/telemetry", { token: gerarToken("MANAGER") });
+  const r = await requisitar("GET", "/api/v1/telemetry/status", { token: gerarToken("MANAGER") });
   assert.equal(r.status, 403);
 });
 
-test("17 OPERATOR acionando o robo deve retornar HTTP 403", async () => {
-  const r = await requisitar("POST", "/api/cobot/commands", {
+test("17 OPERATOR acionando a garra do robo deve retornar HTTP 403", async () => {
+  const r = await requisitar("POST", "/api/v1/cobot/gripper/grip", {
     token: gerarToken("OPERATOR"),
-    corpo: { comando: "MOVE_HOME" }
+    corpo: {}
   });
   assert.equal(r.status, 403);
 });
 
-test("18 ENGINEER acionando o robo deve ser liberado", async () => {
-  const r = await requisitar("POST", "/api/cobot/commands", {
+test("18 ENGINEER acionando a garra do robo deve ser liberado", async () => {
+  const r = await requisitar("POST", "/api/v1/cobot/gripper/grip", {
     token: gerarToken("ENGINEER"),
-    corpo: { comando: "MOVE_HOME" }
+    corpo: {}
   });
   assertLiberado(r.status);
 });
 
 test("19 ENGINEER enviando comando operacional deve retornar HTTP 403", async () => {
-  const r = await requisitar("POST", "/api/iot/commands", {
+  const r = await requisitar("POST", "/api/v1/telemetry/commands", {
     token: gerarToken("ENGINEER"),
-    corpo: { comando: "START" }
+    corpo: { command: "START" }
   });
   assert.equal(r.status, 403);
 });
 
 test("20 OPERATOR lendo OEE deve retornar HTTP 403", async () => {
-  const r = await requisitar("GET", "/api/mes/oee", { token: gerarToken("OPERATOR") });
+  const r = await requisitar("GET", "/api/v1/mes/oee", { token: gerarToken("OPERATOR") });
   assert.equal(r.status, 403);
 });
 
 test("21 MANAGER criando ordem de producao deve ser liberado", async () => {
-  const r = await requisitar("POST", "/api/mes/orders", {
+  const r = await requisitar("POST", "/api/v1/mes/orders", {
     token: gerarToken("MANAGER"),
-    corpo: { produto: "kit-a", quantidade: 1 }
+    corpo: { block_type: "UNICO", base_color: "PRETA", boxes: [] }
   });
   assertLiberado(r.status);
 });
 
 test("22 EMERGENCY_STOP deve passar para qualquer perfil (MANAGER)", async () => {
-  const r = await requisitar("POST", "/api/iot/commands", {
+  const r = await requisitar("POST", "/api/v1/telemetry/commands", {
     token: gerarToken("MANAGER"),
-    corpo: { comando: "EMERGENCY_STOP" }
+    corpo: { command: "EMERGENCY_STOP" }
   });
   assertLiberado(r.status);
 });
 
 test("23 EMERGENCY_STOP sem token deve retornar HTTP 401", async () => {
-  const r = await requisitar("POST", "/api/iot/commands", {
-    corpo: { comando: "EMERGENCY_STOP" }
+  const r = await requisitar("POST", "/api/v1/telemetry/commands", {
+    corpo: { command: "EMERGENCY_STOP" }
   });
   assert.equal(r.status, 401);
 });
 
 test("24 Desvio de rota com '..' nao deve escapar do RBAC", async () => {
-  // Envia o caminho cru (sem normalizacao do cliente): /api/iot/../mes/oee.
-  // O Gateway normaliza para /api/mes/oee, que exige MANAGER -> OPERATOR recebe 403.
+  // Envia o caminho cru: /api/v1/telemetry/../mes/oee.
+  // O Gateway normaliza para /api/v1/mes/oee, que exige MANAGER -> OPERATOR recebe 403.
   const alvo = new URL(BASE_URL);
   const cliente = alvo.protocol === "https:" ? require("node:https") : require("node:http");
 
@@ -210,7 +212,7 @@ test("24 Desvio de rota com '..' nao deve escapar do RBAC", async () => {
       {
         host: alvo.hostname,
         port: alvo.port || (alvo.protocol === "https:" ? 443 : 80),
-        path: "/api/iot/../mes/oee",
+        path: "/api/v1/telemetry/../mes/oee",
         method: "GET",
         headers: { Authorization: `Bearer ${gerarToken("OPERATOR")}` }
       },
@@ -227,28 +229,88 @@ test("24 Desvio de rota com '..' nao deve escapar do RBAC", async () => {
 });
 
 test("25 Perfil desconhecido em rota real deve retornar HTTP 403", async () => {
-  const r = await requisitar("GET", "/api/iot/telemetry", { token: gerarToken("DESCONHECIDO") });
+  const r = await requisitar("GET", "/api/v1/telemetry/status", { token: gerarToken("DESCONHECIDO") });
+  assert.equal(r.status, 403);
+});
+
+test("26 Prefixo curto /api/mes segue o mesmo RBAC de /api/v1/mes", async () => {
+  const gestor = await requisitar("GET", "/api/mes/oee", { token: gerarToken("MANAGER") });
+  assertLiberado(gestor.status);
+
+  const operador = await requisitar("GET", "/api/mes/oee", { token: gerarToken("OPERATOR") });
+  assert.equal(operador.status, 403);
+});
+
+test("27 SSE aceita token pela URL (?token=)", async () => {
+  const r = await fetch(`${BASE_URL}/api/v1/mes/events?token=${gerarToken("MANAGER")}`);
+  assertLiberado(r.status);
+  await r.body?.cancel();
+});
+
+test("28 SSE do cobot aceita ?access_token=", async () => {
+  const r = await fetch(`${BASE_URL}/api/v1/cobot/events/stream?access_token=${gerarToken("ENGINEER")}`);
+  assertLiberado(r.status);
+  await r.body?.cancel();
+});
+
+test("29 Token pela URL fora de rota de streaming deve retornar HTTP 401", async () => {
+  const r = await fetch(`${BASE_URL}/api/v1/mes/oee?token=${gerarToken("MANAGER")}`);
+  assert.equal(r.status, 401);
+});
+
+test("30 SSE com token valido mas perfil errado deve retornar HTTP 403", async () => {
+  const r = await fetch(`${BASE_URL}/api/v1/mes/events?token=${gerarToken("OPERATOR")}`);
+  assert.equal(r.status, 403);
+});
+
+test("31 EMERGENCY no formato do G1 passa para ENGINEER", async () => {
+  const r = await requisitar("POST", "/api/v1/telemetry/commands", {
+    token: gerarToken("ENGINEER"),
+    corpo: { command: "EMERGENCY" }
+  });
+  assertLiberado(r.status);
+});
+
+test("32 ENGINEER inspeciona peca no MES; OPERATOR nao", async () => {
+  const eng = await requisitar("PATCH", "/api/v1/mes/pieces/QR123/inspect", {
+    token: gerarToken("ENGINEER"),
+    corpo: { status: "INSPECTED_OK" }
+  });
+  assertLiberado(eng.status);
+
+  const op = await requisitar("PATCH", "/api/v1/mes/pieces/QR123/inspect", {
+    token: gerarToken("OPERATOR"),
+    corpo: { status: "INSPECTED_OK" }
+  });
+  assert.equal(op.status, 403);
+});
+
+test("33 Ingestao direta da borda e restrita ao ADMIN", async () => {
+  const r = await requisitar("POST", "/api/v1/telemetry/ingest", {
+    token: gerarToken("ENGINEER"),
+    corpo: {}
+  });
   assert.equal(r.status, 403);
 });
 
 // ---------------------------------------------------------------- Login / refresh
 
-test("26 Login sem campos deve retornar HTTP 400", async () => {
+test("34 Login sem campos deve retornar HTTP 400", async () => {
   const r = await requisitar("POST", "/api/auth/login", { corpo: {} });
   assert.equal(r.status, 400);
 });
 
-test("27 Login com senha errada deve retornar HTTP 401", async () => {
+test("35 Login com senha errada deve retornar HTTP 401", async () => {
   const r = await login("admin.grupo5", "senha-errada");
   assert.equal(r.status, 401);
 });
 
-test("28 Login de usuario inexistente deve retornar HTTP 401", async () => {
+test("36 Login de usuario inexistente deve retornar HTTP 401", async () => {
   const r = await login("ninguem.grupo9", "qualquer");
   assert.equal(r.status, 401);
 });
 
-test("29 Login valido deve retornar HTTP 200 e tokens", { skip: semLogin }, async () => {
+test("37 Login valido deve retornar HTTP 200 e tokens", { skip: semLogin }, async () => {
   const r = await login("admin.grupo5");
   assert.equal(r.status, 200);
 
@@ -260,12 +322,12 @@ test("29 Login valido deve retornar HTTP 200 e tokens", { skip: semLogin }, asyn
   assert.equal((await acessarRota(corpo.access_token)).status, 200);
 });
 
-test("30 Refresh token usado como access token deve retornar HTTP 401", { skip: semLogin }, async () => {
+test("38 Refresh token usado como access token deve retornar HTTP 401", { skip: semLogin }, async () => {
   const corpo = await (await login("admin.grupo5")).json();
   assert.equal((await acessarRota(corpo.refresh_token)).status, 401);
 });
 
-test("31 Refresh valido renova e o refresh antigo deixa de valer", { skip: semLogin }, async () => {
+test("39 Refresh valido renova e o refresh antigo deixa de valer", { skip: semLogin }, async () => {
   const corpo = await (await login("operator.grupo5")).json();
 
   const r1 = await requisitar("POST", "/api/auth/refresh", {
@@ -279,7 +341,7 @@ test("31 Refresh valido renova e o refresh antigo deixa de valer", { skip: semLo
   assert.equal(r2.status, 401);
 });
 
-test("32 Logout revoga o access token", { skip: semLogin }, async () => {
+test("40 Logout revoga o access token", { skip: semLogin }, async () => {
   const corpo = await (await login("admin.grupo5")).json();
 
   const r = await requisitar("POST", "/api/auth/logout", {
@@ -291,7 +353,7 @@ test("32 Logout revoga o access token", { skip: semLogin }, async () => {
   assert.equal((await acessarRota(corpo.access_token)).status, 401);
 });
 
-test("33 /api/auth/me retorna o perfil do token", { skip: semLogin }, async () => {
+test("41 /api/auth/me retorna o perfil do token", { skip: semLogin }, async () => {
   const corpo = await (await login("engineer.grupo5")).json();
   const r = await requisitar("GET", "/api/auth/me", { token: corpo.access_token });
 

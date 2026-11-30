@@ -67,7 +67,7 @@ Ao terminar, o comando mostra a URL HTTPS (`https://auth-gateway-xxxxx.southamer
 gcloud run services update auth-gateway --update-env-vars "IOT_SERVICE_URL=https://...,COBOT_SERVICE_URL=https://...,MES_SERVICE_URL=https://..."
 ```
 
-Use somente o endereço base (sem caminho). O Gateway repassa o caminho completo, por exemplo `/api/mes/oee`.
+Use somente o endereço base (sem caminho). O Gateway repassa o caminho completo, por exemplo `/api/v1/mes/oee`.
 
 ## 7. Validar e gerar evidências
 

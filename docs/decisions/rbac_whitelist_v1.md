@@ -19,18 +19,23 @@ Definir as regras de autenticação, autorização e controle de origens da Plan
 
 Fonte única no código: `services/auth-gateway/src/rbac.js`. Fonte única no contrato: extensão `x-rbac` do `openapi-spec.yaml`. As duas foram conferidas (zero divergências).
 
-| Rota | Método | OPERATOR | ENGINEER | MANAGER | ADMIN |
+| Rota (caminho real) | Método | OPERATOR | ENGINEER | MANAGER | ADMIN |
 |---|---|---|---|---|---|
-| `/api/iot/*` (telemetria) | GET | ✅ | ✅ | ❌ | ✅ |
-| `/api/iot/commands` (comandos operacionais) | POST | ✅ | ❌ | ❌ | ✅ |
-| `/api/iot/config` (configuração técnica) | POST/PUT/PATCH/DELETE | ❌ | ✅ | ❌ | ✅ |
-| `/api/cobot/*` (estado do robô) | GET | ✅ | ✅ | ❌ | ✅ |
-| `/api/cobot/*` (acionamento e calibração UR) | POST/PUT/PATCH/DELETE | ❌ | ✅ | ❌ | ✅ |
-| `/api/mes/*` (OEE, relatórios, SSE) | GET | ❌ | ❌ | ✅ | ✅ |
-| `/api/mes/orders` (ordens de produção) | POST/PUT/PATCH/DELETE | ❌ | ❌ | ✅ | ✅ |
+| `/api/v1/telemetry/*` (status, histórico, stream) | GET | ✅ | ✅ | ❌ | ✅ |
+| `/api/v1/telemetry/commands` | POST | ✅ | ❌ | ❌ | ✅ |
+| `/api/v1/telemetry/ingest` (a borda usa X-API-Key direto no G1) | POST | ❌ | ❌ | ❌ | ✅ |
+| `/api/v1/cobot/*` (estado, garra, inspeções, streams) | GET | ✅ | ✅ | ❌ | ✅ |
+| `/api/v1/cobot/*` (garra, rotinas, inspeção, telemetria) | POST/PUT/PATCH/DELETE | ❌ | ✅ | ❌ | ✅ |
+| `/api/v1/mes/*` (ordens, estoque, peças, OEE, SSE) | GET | ❌ | ❌ | ✅ | ✅ |
+| `/api/v1/mes/orders` e `/orders/{id}` | POST/PATCH | ❌ | ❌ | ✅ | ✅ |
+| `/api/v1/mes/orders/{id}/pieces` | POST | ❌ | ✅ | ✅ | ✅ |
+| `/api/v1/mes/pieces/*` (inspeção, expedição) | PATCH/POST | ❌ | ✅ | ❌ | ✅ |
 | `/api/auth/login` e `/api/auth/refresh` | POST | pública | pública | pública | pública |
 | `/api/auth/me` e `/api/auth/logout` | GET/POST | ✅ | ✅ | ✅ | ✅ |
-| Qualquer outra rota `/api/iot`, `/api/cobot`, `/api/mes` | qualquer | ❌ | ❌ | ❌ | ✅ |
+
+Os prefixos curtos `/api/iot`, `/api/cobot` e `/api/mes` são traduzidos para os caminhos reais e seguem a mesma matriz.
+
+**Divergência com o G1 (decidir em conjunto):** o `iot-service` libera leitura de telemetria também ao MANAGER e comandos também ao ENGINEER. A matriz acima segue o roteiro (MANAGER = relatórios/OEE; ENGINEER = leitura e configuração).
 
 Regra padrão: rota sem política explícita → somente ADMIN (negação por padrão).
 
@@ -45,7 +50,7 @@ origensPermitidas = ['unidade1-grupo1', 'unidade1-grupo2', 'unidade1-grupo3', 'u
 
 ## 5. Comando de emergência
 
-- `POST /api/iot/commands` com `{"comando": "EMERGENCY_STOP"}` passa para **qualquer perfil autenticado** (bypass do RBAC), sempre com registro auditável (`emergency_stop_bypass`, com perfil, origem, IP e request id).
+- `POST /api/v1/telemetry/commands` com `{"command": "EMERGENCY_STOP"}` ou `{"command": "EMERGENCY"}` passa para **qualquer perfil autenticado** (bypass do RBAC), sempre com registro auditável (`emergency_stop_bypass`, com perfil, origem, IP e request id).
 - Sem token, o comando é rejeitado (401). A borda (G1) deve tratar o EMERGENCY_STOP fora da whitelist de comandos.
 - A emergência física e os intertravamentos locais prevalecem sobre qualquer comando de software. A aplicação web não substitui o circuito de segurança da Planta N2.
 - Escrita no CLP somente com autorização formal (escrita) do responsável pela automação.
