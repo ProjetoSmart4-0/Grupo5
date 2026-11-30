@@ -10,6 +10,14 @@ SPA (Vercel, G4) ──/api/*──► auth-gateway (Render, G5)   ──► /ap
                                                            ──► /api/v1/mes       → G3 mes-service (Neon)
 ```
 
+## Portal de login
+
+https://smart40-auth-gateway.onrender.com/ — telas de login e painel (visual criado pelo grupo) servidas pelo próprio gateway, na mesma origem da API:
+
+- `index.html`: login em `POST /api/auth/login`; mensagens para 400, 401 e 429.
+- `painel.html`: usuário, perfil, grupo e validade da sessão (`/api/auth/me`), teste de acesso RBAC ao vivo (somente leitura: telemetria, robô, OEE e área ADMIN → 200/403/501), renovação automática do token e logout com revogação.
+- Contas distribuídas pelo Grupo 5 (sem cadastro aberto). Cadastro com aprovação do ADMIN, confirmação por e-mail e recuperação de senha ficam para a Sprint 4 (protótipo do grupo com bcrypt + PostgreSQL + Gmail).
+
 ## Estrutura
 
 | Caminho | Conteúdo |
@@ -17,7 +25,8 @@ SPA (Vercel, G4) ──/api/*──► auth-gateway (Render, G5)   ──► /ap
 | `contracts/openapi-spec.yaml` | Contrato OpenAPI 3.0 (fonte única de verdade) + `CHANGELOG.md` |
 | `services/auth-gateway/` | Gateway Node.js/Express (`server.js`, `src/`, `Dockerfile`) |
 | `services/auth-gateway/src/rbac.js` | Matriz RBAC por rota |
-| `services/auth-gateway/security.test.js` | Suíte de segurança (41 testes, `node --test`) |
+| `services/auth-gateway/public/` | Portal de login (index.html, painel.html, app.js, style.css) |
+| `services/auth-gateway/security.test.js` | Suíte de segurança (44 testes, `node --test`) |
 | `services/auth-gateway/scripts/` | `.env` local, contas de login, matriz RBAC, latência |
 | `generate-test-tokens.py` | Tokens de teste de 24h (`unidade1-grupo1` a `unidade1-grupo5`) |
 | `tests/test_integration.py` | Suíte PyTest de integração |
@@ -43,7 +52,7 @@ Em outro terminal:
 
 ```powershell
 cd services\auth-gateway
-npm test                          # 41 testes
+npm test                          # 44 testes
 node scripts\matriz-rbac.js       # 88 verificações rota x papel
 ```
 

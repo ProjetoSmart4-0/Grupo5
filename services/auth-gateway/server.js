@@ -2,6 +2,7 @@
 // Portaria digital: autentica (JWT HS256), autoriza (RBAC) e encaminha
 // as requisicoes para os microsservicos de IoT, Cobot e MES.
 
+const path = require("node:path");
 const express = require("express");
 const config = require("./src/config");
 const m = require("./src/middlewares");
@@ -30,6 +31,9 @@ app.get("/health", (req, res) => {
     versao: version
   });
 });
+
+// Portal de login do Grupo 5 (telas estaticas em public/: index.html e painel.html).
+app.use(express.static(path.join(__dirname, "public"), { index: "index.html" }));
 
 // Login, refresh, logout e /me.
 app.use("/api/auth", rotasAuth);

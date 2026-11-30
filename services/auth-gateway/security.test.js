@@ -8,6 +8,7 @@
 // Testes 12-33: rotas reais (/api/v1/telemetry, /api/v1/cobot, /api/v1/mes),
 //              prefixos curtos, SSE com token na URL e EMERGENCY_STOP.
 // Testes 34-41: login, refresh, logout (exigem TEST_LOGIN_PASSWORD no .env).
+// Testes 42-44: portal de login (paginas estaticas em public/).
 
 require("dotenv").config();
 
@@ -359,4 +360,29 @@ test("41 /api/auth/me retorna o perfil do token", { skip: semLogin }, async () =
 
   assert.equal(r.status, 200);
   assert.equal((await r.json()).role, "ENGINEER");
+});
+
+// ---------------------------------------------------------------- Portal de login
+
+test("42 Portal de login (/) responde a pagina HTML", async () => {
+  const r = await fetch(`${BASE_URL}/`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") || "", /text\/html/);
+  assert.match(await r.text(), /Portal de acesso/);
+});
+
+test("43 Painel e script do portal estao publicados", async () => {
+  for (const arquivo of ["/painel.html", "/app.js", "/style.css"]) {
+    const r = await fetch(`${BASE_URL}${arquivo}`);
+    assert.equal(r.status, 200, arquivo);
+    await r.arrayBuffer();
+  }
+});
+
+test("44 Arquivos fora de public/ nao sao servidos", async () => {
+  for (const arquivo of ["/server.js", "/package.json", "/.env", "/src/config.js"]) {
+    const r = await fetch(`${BASE_URL}${arquivo}`);
+    assert.equal(r.status, 404, arquivo);
+    await r.arrayBuffer();
+  }
 });

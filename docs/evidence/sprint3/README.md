@@ -23,8 +23,8 @@ Situação em 30/11/2026. "Implementado" significa que o código existe; a evid�
 | Broker WebSocket 4001 | — | — | Pendente (G1 + G5) | `wscat-4001.png` |
 | Auditoria de segredos | 30/11/2026 | base 5e795e2 | PASS (árvore + histórico); `VITE_` do G4 pendente | `git-secrets-audit.md`, `auditoria-historico.md` |
 | Docker local | — | 0.3.0 | Pendente | `docker-*.png` |
-| Deploy na nuvem (Render, ADR-001) | — | 0.3.0 | Em andamento | `render/` |
-| Testes de CORS | — | — | Pendente (G4) | — |
+| Deploy na nuvem (Render, ADR-001) | 30/11/2026 | 0.3.0 (`8b01cdf`) | PASS — https://smart40-auth-gateway.onrender.com, 16/16 testes de bloqueio | `render/teste-nuvem-render.md` |
+| Testes de CORS | — | — | Pendente (G4: rewrite único na Vercel elimina CORS) | — |
 | Rotatividade de tokens | — | 0.3.0 | Implementado; execução na Semana 8 | `rotacao-tokens.md` |
 | Monitoramento de latência | — | 0.3.0 | Script pronto | `latencia-*.md` |
 
