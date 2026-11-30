@@ -42,9 +42,22 @@ Tempo de processamento **dentro do gateway** (cabeçalho `X-Response-Time`, 100 
 
 **Resultado: PASS WITH LIMITATION.** O p95 da rota protegida ficou abaixo de 200 ms; o do `/health` ficou 2,6 ms acima. Praticamente todo o tempo é a ida e volta Brasil ↔ Virgínia (p50 ≈ 150 ms), já que o gateway processa em menos de 1 ms. Limitação prevista no ADR-001 (o Render não tem região na América do Sul).
 
-## 3. Pendências desta evidência
+## 3. Portal de login (commit `4fa0648`, deploy automático às 19:56)
 
-- Login real com uma conta (`admin.grupo5`) e coleção Postman com o ambiente `render`: executar pelo grupo (senha fica só com o grupo).
+| Verificação | Esperado | Obtido | Resultado |
+|---|---|---|---|
+| `GET /` (portal) com estilo, logo e formulário | página carregada | carregada (Bootstrap + Montserrat + logo SENAI) | PASS |
+| Login com usuário inexistente pela tela | aviso de erro | "Usuário ou senha incorretos." | PASS |
+| `/painel.html`, `/app.js`, `/style.css`, `/logo-senai.png` | 200 | 200 | PASS |
+| `/server.js`, `/package.json`, `/.env`, `/src/config.js`, `/render.yaml` | 404 | 404 | PASS |
+
+Fluxo completo (login → painel → teste RBAC → renovação do token → sair) validado em Chrome automatizado contra o gateway local (44/44 na suíte).
+
+**Login real na nuvem:** realizado pelo grupo em 30/11/2026 às 20:46 com a conta `manager.grupo5` (senha entregue por canal privado, não registrada). Confirma que as 20 contas de `AUTH_USERS` foram carregadas no Render. Painel exibido: `manager.grupo5 · MANAGER · unidade1-grupo5`, sessão até 21:46; teste RBAC na nuvem: telemetria (G1) 403, robô (G2) 403, OEE (G3) liberado/501, ADMIN 403 — igual à matriz. Evidência: `portal-painel-manager.jpg` (sem senha nem token).
+
+## 4. Pendências desta evidência
+
+- Coleção Postman com o ambiente `render` (opcional, complementa o login real).
 - Monitor de ping a cada 10 min para evitar o spin-down.
 - Print do painel "Live" e do `/health` com cadeado no navegador.
 
