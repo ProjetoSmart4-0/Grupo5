@@ -1,0 +1,15 @@
+﻿HTTP/1.1 200 OK
+X-Request-Id: 393a3919-a12b-4ed0-b5de-c9378f70e541
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Content-Type: application/json; charset=utf-8
+Content-Length: 65
+ETag: W/"41-m4qRybDevpqCN7d7X4FXlKFdTpM"
+X-Response-Time: 0.6ms
+Date: Mon, 30 Nov 2026 17:48:53 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"ok","service":"smart40-auth-gateway","versao":"0.3.0"}

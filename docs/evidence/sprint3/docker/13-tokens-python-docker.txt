@@ -1,0 +1,5 @@
+﻿PASS  ADMIN (Python)             esperado 200  obtido 200
+PASS  OPERATOR (Python)          esperado 403  obtido 403
+PASS  ADMIN expirado (Python)    esperado 401  obtido 401
+PASS  ENGINEER grupo3 (Python)   esperado 403  obtido 403
+PASS  Sem token                  esperado 401  obtido 401

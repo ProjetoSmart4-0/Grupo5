@@ -4,3 +4,7 @@ node_modules
 .git
 *.log
 security.test.js
+credenciais-local
+tokens-local
+deploy
+.gcloudignore

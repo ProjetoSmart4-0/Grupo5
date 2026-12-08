@@ -1,0 +1,297 @@
+:root {
+  --azul: #1f5cff;
+  --azul-2: #0a2bc4;
+  --ciano: #3cc8ff;
+  --gelo: #9fe3ff;
+  --linha: rgba(120, 180, 255, .22);
+  --suave: rgba(230, 240, 255, .7);
+}
+
+body {
+  grid-template-columns: minmax(0, 1fr);
+  font-family: "Montserrat", sans-serif;
+  background: #01030c;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+input,
+button {
+  font-family: inherit;
+}
+
+/* fundo escuro: pontos em ondas + fio de luz + vinheta */
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 45% at 22% 30%, rgba(31, 92, 255, .20), transparent 70%),
+    radial-gradient(50% 40% at 82% 78%, rgba(60, 200, 255, .12), transparent 70%),
+    linear-gradient(160deg, #01030f, #020722 50%, #01030c);
+}
+
+.fundo::before,
+.fundo::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  opacity: .28;
+  background: radial-gradient(circle, rgba(90, 150, 255, .55) 1px, transparent 1.8px) 0 0 / 9px 9px;
+}
+
+.fundo::after {
+  transform: rotate(3.2deg) scale(1.02);
+  background-size: 9.4px 9.4px;
+  opacity: .2;
+}
+
+.fundo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  opacity: .6;
+}
+
+.vinheta {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, .75));
+}
+
+/* formas decorativas */
+.forma {
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.esfera {
+  width: 100px;
+  height: 100px;
+  top: 4%;
+  left: 50%;
+  opacity: .45;
+  filter: blur(6px);
+  background: radial-gradient(circle at 35% 30%, #6fb3ff, var(--azul) 60%, #020b4a);
+}
+
+.fita {
+  width: 180px;
+  height: 500px;
+  right: -70px;
+  top: 12%;
+  border-radius: 120px;
+  opacity: .3;
+  transform: rotate(22deg);
+  filter: blur(30px);
+  background: linear-gradient(180deg, var(--ciano), var(--azul) 55%, var(--azul-2));
+}
+
+.anel {
+  width: 320px;
+  height: 320px;
+  left: -150px;
+  bottom: 6%;
+  border: 70px solid transparent;
+  opacity: .3;
+  filter: blur(26px);
+  background: linear-gradient(#01030c, #01030c) padding-box, linear-gradient(135deg, var(--ciano), var(--azul-2)) border-box;
+}
+
+/* caixa transparente */
+.cartao {
+  width: 100%;
+  padding: clamp(28px, 6vw, 72px) !important;
+  max-width: 850px;
+  background: rgba(255, 255, 255, .015);
+  border: 1px solid var(--linha);
+  backdrop-filter: blur(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+:root {
+  --tam: clamp(2.4rem, 5.5vw, 3.2rem);
+}
+
+h1 {
+  font-size: var(--tam);
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.sublinhado {
+  width: 100%;
+  height: 4px;
+  margin: 14px 0 28px;
+  border-radius: 4px;
+  background: linear-gradient(90deg,
+      var(--ciano) 0 70px, transparent 70px 74px, #fff 74px 88px, transparent 88px 92px,
+      var(--azul) 92px calc(100% - 92px),
+      transparent calc(100% - 92px) calc(100% - 88px), #fff calc(100% - 88px) calc(100% - 74px),
+      transparent calc(100% - 74px) calc(100% - 70px), var(--ciano) calc(100% - 70px) 100%);
+}
+
+.campo {
+  border-bottom: 1px solid rgba(200, 225, 255, .35) !important;
+}
+
+.campo::placeholder {
+  color: var(--suave);
+}
+
+.campo:focus {
+  border-bottom-color: var(--ciano) !important;
+  box-shadow: 0 6px 14px -10px var(--ciano) !important;
+}
+
+.logo {
+  height: calc(var(--tam) * 1.1);
+  max-width: 300px;
+  object-fit: contain;
+}
+
+.logo-vazio {
+  height: calc(var(--tam) * 1.1);
+  width: 200px;
+  border: 1px dashed var(--linha);
+  color: var(--suave);
+  font-size: .75rem;
+}
+
+.link {
+  color: var(--ciano);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--gelo);
+  text-decoration: underline;
+}
+
+.botao {
+  background: linear-gradient(90deg, #1648d6, #1f7bff 55%, #2fb4ff);
+  box-shadow: 0 10px 28px -10px rgba(31, 120, 255, .7);
+  transition: .2s;
+}
+
+.botao:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .esfera {
+    animation: flutuar 7s ease-in-out infinite;
+  }
+
+  @keyframes flutuar {
+    50% {
+      transform: translateY(14px);
+    }
+  }
+}
+
+/* celular: quando a logo desce, título e logo ficam centralizados */
+@media (max-width: 600px) {
+  .cartao section>.d-flex {
+    justify-content: center !important;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .esfera {
+    width: 70px;
+    height: 70px;
+  }
+
+  .anel {
+    width: 220px;
+    height: 220px;
+    border-width: 46px;
+    left: -110px;
+  }
+}
+
+/* mensagens de validação, barra de força e aviso */
+.msg {
+  min-height: 1.3em;
+  font-size: .78rem;
+  padding-top: 4px;
+}
+
+.msg.ok {
+  color: #4ade80;
+}
+
+.msg.erro {
+  color: #f87171;
+}
+
+.barra {
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  width: 0;
+  transition: width .25s, background .25s;
+}
+
+.aviso {
+  border: 1px solid rgba(74, 222, 128, .5);
+  background: rgba(74, 222, 128, .08);
+  color: #bbf7d0;
+}
+
+.aviso.erro {
+  border-color: rgba(248, 113, 113, .5);
+  background: rgba(248, 113, 113, .08);
+  color: #fecaca;
+}
+
+/* ---------- Portal do Grupo 5: painel de teste de acesso (RBAC) ---------- */
+.selo {
+  display: inline-block;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  border: 1px solid var(--linha);
+  background: rgba(31, 92, 255, .18);
+  color: var(--gelo);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.teste-acesso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.teste-acesso:last-child { border-bottom: 0; }
+
+.teste-acesso .rota { color: var(--suave); font-size: .8rem; word-break: break-all; }
+
+.resultado { min-width: 7.5rem; text-align: center; font-size: .8rem; font-weight: 700; border-radius: 8px; padding: .35rem .5rem; }
+.resultado.liberado { background: rgba(40, 200, 120, .18); color: #7dffb8; }
+.resultado.bloqueado { background: rgba(255, 80, 80, .18); color: #ffb3b3; }
+.resultado.neutro { background: rgba(255, 255, 255, .08); color: var(--suave); }
+
+.botao-secundario {
+  background: transparent;
+  border: 1px solid var(--linha) !important;
+}

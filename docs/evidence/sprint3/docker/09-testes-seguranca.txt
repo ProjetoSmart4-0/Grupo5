@@ -1,0 +1,41 @@
+﻿Ô£ö 01 Health deve retornar HTTP 200 (182.8503ms)
+Ô£ö 02 Sem token deve retornar HTTP 401 (16.3959ms)
+Ô£ö 03 Token invalido deve retornar HTTP 401 (9.8432ms)
+Ô£ö 04 Token expirado deve retornar HTTP 401 (30.5197ms)
+Ô£ö 05 OPERATOR na rota ADMIN deve retornar HTTP 403 (15.8413ms)
+Ô£ö 06 ADMIN na rota ADMIN deve retornar HTTP 200 (10.3028ms)
+Ô£ö 07 Token sem origem deve retornar HTTP 401 (11.8844ms)
+Ô£ö 08 Origem desconhecida deve retornar HTTP 401 (13.3763ms)
+Ô£ö 09 Token sem expiracao deve retornar HTTP 401 (13.6798ms)
+Ô£ö 10 Perfil desconhecido deve retornar HTTP 403 (10.8556ms)
+Ô£ö 11 Algoritmo HS384 deve retornar HTTP 401 (10.5255ms)
+Ô£ö 12 /api/iot sem token deve retornar HTTP 401 (8.0467ms)
+Ô£ö 13 /api/cobot sem token deve retornar HTTP 401 (12.8504ms)
+Ô£ö 14 /api/mes sem token deve retornar HTTP 401 (9.2416ms)
+Ô£ö 15 OPERATOR lendo telemetria deve ser liberado (15.4465ms)
+Ô£ö 16 MANAGER lendo telemetria deve retornar HTTP 403 (10.1807ms)
+Ô£ö 17 OPERATOR acionando o robo deve retornar HTTP 403 (22.9637ms)
+Ô£ö 18 ENGINEER acionando o robo deve ser liberado (11.3692ms)
+Ô£ö 19 ENGINEER enviando comando operacional deve retornar HTTP 403 (11.8255ms)
+Ô£ö 20 OPERATOR lendo OEE deve retornar HTTP 403 (9.255ms)
+Ô£ö 21 MANAGER criando ordem de producao deve ser liberado (12.8521ms)
+Ô£ö 22 EMERGENCY_STOP deve passar para qualquer perfil (MANAGER) (14.8602ms)
+Ô£ö 23 EMERGENCY_STOP sem token deve retornar HTTP 401 (7.935ms)
+Ô£ö 24 Desvio de rota com '..' nao deve escapar do RBAC (61.5477ms)
+Ô£ö 25 Perfil desconhecido em rota real deve retornar HTTP 403 (9.0478ms)
+Ô£ö 26 Login sem campos deve retornar HTTP 400 (39.5327ms)
+Ô£ö 27 Login com senha errada deve retornar HTTP 401 (103.2708ms)
+Ô£ö 28 Login de usuario inexistente deve retornar HTTP 401 (71.3281ms)
+Ô£ö 29 Login valido deve retornar HTTP 200 e tokens (82.4834ms)
+Ô£ö 30 Refresh token usado como access token deve retornar HTTP 401 (89.8478ms)
+Ô£ö 31 Refresh valido renova e o refresh antigo deixa de valer (94.9895ms)
+Ô£ö 32 Logout revoga o access token (99.2678ms)
+Ô£ö 33 /api/auth/me retorna o perfil do token (75.9874ms)
+Ôä╣ tests 33
+Ôä╣ suites 0
+Ôä╣ pass 33
+Ôä╣ fail 0
+Ôä╣ cancelled 0
+Ôä╣ skipped 0
+Ôä╣ todo 0
+Ôä╣ duration_ms 1770.333
