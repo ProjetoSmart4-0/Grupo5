@@ -22,14 +22,24 @@ Processo API-first: toda mudança de rota ou payload exige Pull Request revisado
 - Rotas de streaming (SSE) aceitam o token pela URL (`?token=` ou `?access_token=`), porque o `EventSource` do navegador não envia cabeçalhos. O token também é repassado ao serviço no cabeçalho `Authorization`.
 - `ComandoPlanta` segue o formato do G1 (`command`: START, STOP, RESET, EMERGENCY, EMERGENCY_STOP). `NovaOrdemProducao` segue o formato do G3 (`block_type`, `base_color`, `boxes`).
 
+### Integração na nuvem (01/12 e 08/12/2026)
+
+- Gateway no Render com `IOT_SERVICE_URL`, `COBOT_SERVICE_URL` e `MES_SERVICE_URL` configuradas. Os quatro grupos aceitam os tokens do Gateway (testes em `docs/evidence/sprint3/integracao/`).
+- **502 quando o serviço recusa um token já validado** (antes era repassado o 401). Um serviço com `JWT_SECRET` diferente fazia o front do G4 encerrar a sessão; agora o usuário continua logado e o erro aponta o serviço com problema. Teste em `services/auth-gateway/proxy.test.js`.
+- Servidor do Render adicionado ao contrato; Cloud Run fica como plano B.
+- `scripts/token-borda.py`: token do Gateway para agentes de borda (login + renovação automática).
+- Workflow `keep-alive.yml`: chama o `/health` do Gateway e dos serviços a cada 10 min.
+
 ### Pendências de ratificação
 
 | Item | Grupo responsável | Situação |
 |---|---|---|
-| Envelope de telemetria e comandos; divergência de RBAC (G1 libera MANAGER na leitura e ENGINEER nos comandos) | G1 | Aguardando decisão conjunta |
-| Rotas do cobot e remoção do segredo padrão no código | G2 | RBAC já compatível |
-| Proteção do mes-service (hoje sem autenticação) e perfis por rota | G3 | Proposta do G5 |
-| `vercel.json` com um único rewrite para o Gateway, login via `/api/auth/*`, remover `VITE_API_TOKEN`/`VITE_WS_TOKEN` | G4 | Ajuste necessário |
+| Matriz de perfis do G1 | G1 | Resolvido: G1 adotou a matriz do roteiro (`RBAC_PROFILE=roteiro`) |
+| `JWT_SECRET` igual ao do Gateway | G1, G2, G3 | Resolvido em 01/12 (tokens aceitos pelos três serviços) |
+| Remover o segredo padrão do código e exigir login em `GET /api/v1/cobot/inspections` | G2 | Pendente (não bloqueia a integração) |
+| Proteção do mes-service | G3 | Resolvido: valida JWT HS256 e o tipo `access` |
+| `vercel.json` com um único rewrite para o Gateway e login via `/api/auth/*` | G4 | Resolvido: front publicado usa o Gateway |
+| Telemetria real da bancada (CLP e robô) | G1, G2 | Aguardando conexão com a máquina |
 
 ## Versão 0.2.0 — Sprint 2
 

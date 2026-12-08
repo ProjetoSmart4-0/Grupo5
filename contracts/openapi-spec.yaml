@@ -26,8 +26,10 @@ servers:
   description: Desenvolvimento local
 - url: http://localhost:8080
   description: Conteiner Docker local
+- url: https://smart40-auth-gateway.onrender.com
+  description: Render (nuvem em uso, ADR-001)
 - url: https://{servico}.run.app
-  description: GCP Cloud Run (auth-gateway)
+  description: GCP Cloud Run (plano B documentado)
   variables:
     servico:
       default: smart40-auth-gateway
@@ -1199,7 +1201,9 @@ components:
           schema:
             $ref: '#/components/schemas/Erro'
     BadGateway:
-      description: Microsservico indisponivel
+      description: Microsservico indisponivel, ou o microsservico recusou (401) um token
+        ja validado pelo Gateway (configuracao de JWT_SECRET divergente no servico).
+        O 401 do servico nao e repassado para o front nao encerrar a sessao do usuario.
       content:
         application/json:
           schema:

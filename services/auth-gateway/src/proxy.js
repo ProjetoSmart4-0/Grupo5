@@ -122,6 +122,24 @@ async function encaminhar(req, res) {
   // Cabecalhos recebidos: o tempo limite vale so ate a resposta comecar.
   clearTimeout(timer);
 
+  // O Gateway ja validou o token. Se o servico ainda responde 401, a falha e
+  // de configuracao do servico (ex.: JWT_SECRET diferente), nao da sessao do
+  // usuario. Devolver 401 faria o front encerrar a sessao; por isso vira 502.
+  if (resposta.status === 401) {
+    controle.abort(new Error("servico recusou o token"));
+
+    registrar("ERROR", "servico_recusou_token", {
+      destino: new URL(destino).host,
+      rota: req.caminhoNormalizado,
+      request_id: req.requestId
+    });
+
+    return res.status(502).json({
+      erro: "O servico recusou o token validado pelo Gateway (verifique o JWT_SECRET do servico)",
+      servico: new URL(destino).host
+    });
+  }
+
   res.status(resposta.status);
 
   resposta.headers.forEach((valor, nome) => {

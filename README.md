@@ -27,6 +27,9 @@ https://smart40-auth-gateway.onrender.com/ — telas de login e painel (visual c
 | `services/auth-gateway/src/rbac.js` | Matriz RBAC por rota |
 | `services/auth-gateway/public/` | Portal de login (index.html, painel.html, app.js, style.css) |
 | `services/auth-gateway/security.test.js` | Suíte de segurança (44 testes, `node --test`) |
+| `services/auth-gateway/proxy.test.js` | Testes do repasse aos serviços (5 testes, inclui 401 do serviço → 502) |
+| `scripts/token-borda.py` | Token do Gateway para agentes de borda (login + renovação), sem dependências |
+| `.github/workflows/keep-alive.yml` | Chama o `/health` a cada 10 min para o Render não dormir |
 | `services/auth-gateway/scripts/` | `.env` local, contas de login, matriz RBAC, latência |
 | `generate-test-tokens.py` | Tokens de teste de 24h (`unidade1-grupo1` a `unidade1-grupo5`) |
 | `tests/test_integration.py` | Suíte PyTest de integração |
@@ -52,7 +55,7 @@ Em outro terminal:
 
 ```powershell
 cd services\auth-gateway
-npm test                          # 44 testes
+npm test                          # 49 testes (44 de segurança + 5 do proxy)
 node scripts\matriz-rbac.js       # 88 verificações rota x papel
 ```
 

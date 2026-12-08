@@ -1,8 +1,40 @@
 # Integração com os demais grupos — auth-gateway (Grupo 5)
 
-Levantamento feito em 30/11/2026 lendo os repositórios da organização `ProjetoSmart4-0` e os roteiros da Sprint 3.
+Levantamento feito em 30/11/2026 lendo os repositórios da organização `ProjetoSmart4-0` e os roteiros da Sprint 3. Situação atualizada em 08/12/2026.
 
-URL do Gateway: `https://auth-gateway-XXXXX.southamerica-east1.run.app` (preencher após o deploy).
+URL do Gateway: `https://smart40-auth-gateway.onrender.com`. No plano gratuito do Render, a primeira chamada após 15 min parado pode levar até ~1 min.
+
+## Situação da integração (08/12/2026)
+
+| Grupo | Serviço no Gateway | Token do Gateway aceito | Situação |
+|---|---|---|---|
+| G1 IoT | `IOT_SERVICE_URL` configurada | Sim (01/12) | Integrado. Aguardando telemetria real da bancada |
+| G2 Cobot | `COBOT_SERVICE_URL` configurada | Sim (01/12) | Integrado. Conexão com o robô real em andamento |
+| G3 MES | `MES_SERVICE_URL` configurada | Sim (01/12) | Integrado. OEE aguarda telemetria do G1 |
+| G4 Front | rewrite único para o Gateway | Login, refresh e logout pelo Gateway | Integrado |
+
+As URLs dos serviços ficam só nas variáveis do Render (alguns grupos pediram para não publicá-las). Evidências: `docs/evidence/sprint3/integracao/`.
+
+## Quando a máquina conectar (dados reais)
+
+Nada muda no Gateway: as rotas, os perfis e as URLs já estão configurados. Os dados entram pelos serviços de cada grupo e o front lê pelo Gateway.
+
+```
+CLP Siemens ─► Node-RED (borda G1) ─► iot-service G1 ─► Neon ◄─ mes-service G3 (OEE)
+Robô UR ─► agente de borda G2 ─► cobot-service G2
+                     front G4 ─► Gateway G5 ─► G1 / G2 / G3   (leitura com login)
+```
+
+- **G1:** a borda envia com a `INGEST_API_KEY` do próprio iot-service (não usa token do Gateway). Assim que houver linhas em `telemetry_logs`, o `/api/v1/telemetry/status` deixa de dar 404 e o OEE do G3 passa a ser calculado.
+- **G2:** o agente do robô (`ur_rtde_telemetry.py`) envia `POST /api/v1/cobot/telemetry` com um JWT do Gateway em `TEST_JWT_TOKEN`. Use uma conta `engineer.grupo2` e o script `scripts/token-borda.py`:
+
+  ```powershell
+  $env:TEST_JWT_TOKEN = python scripts/token-borda.py --usuario engineer.grupo2
+  ```
+
+  O token vale 1 hora. Para sessões longas, use `--arquivo token.txt --manter`, que renova sozinho. Nunca use o segredo padrão do código para gerar token.
+- **Se um serviço recusar o token** (ex.: `JWT_SECRET` trocado), o Gateway responde **502** com o nome do serviço, em vez de 401. Assim o front não derruba a sessão do usuário.
+- **Telemetria em tempo real no navegador:** o Gateway não faz proxy de WebSocket. O front conecta direto no broker `/ws` do iot-service com o JWT do login (combinado entre G1 e G4).
 
 ## Como uma requisição passa pelo Gateway
 
@@ -29,6 +61,10 @@ Navegador (SPA G4) ──/api/...──► Vercel (rewrite único) ──► aut
 5. **Contrato.** Mudança de rota ou payload → PR em `contracts/openapi-spec.yaml` com revisão do G5 e dos consumidores.
 6. **Credenciais de teste.** Cada grupo recebe 4 contas (`operator.grupoN`, `engineer.grupoN`, `manager.grupoN`, `admin.grupoN`) por canal privado.
 
+## Ajustes combinados em 30/11 (histórico)
+
+As seções abaixo registram o que foi combinado com cada grupo. A tabela de situação, no início, mostra o que já foi resolvido.
+
 ## G1 — IoT, CLP e borda
 
 O que existe: Node-RED com outbox SQLite, MQTT/HiveMQ e `iot-service` (FastAPI) com `/api/v1/telemetry/status`, `/history`, `/commands` e `/ingest` (X-API-Key). Já valida JWT.
@@ -48,7 +84,7 @@ Ajustes combinados:
 
 - **Remover o segredo padrão** `"dev-only-secret-nao-usar-em-producao"` de `cobot_service_app.py` (e o de `auth.py`). Sem `JWT_SECRET`, o serviço deve recusar iniciar. Como o repositório é público, qualquer pessoa conseguiria gerar tokens válidos com o valor padrão.
 - `JWT_SECRET` igual ao do Gateway.
-- Informar a URL pública do serviço (Render ou Cloud Run) para `COBOT_SERVICE_URL`.
+- Informar a URL pública do serviço para `COBOT_SERVICE_URL`.
 
 ## G3 — MES, Neon e OEE
 
@@ -71,7 +107,7 @@ Ajustes combinados:
 ```json
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://auth-gateway-XXXXX.southamerica-east1.run.app/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://smart40-auth-gateway.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

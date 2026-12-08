@@ -1,0 +1,48 @@
+name: Manter servicos acordados
+
+# O plano gratuito do Render "dorme" apos 15 min sem uso e a primeira chamada
+# depois disso pode levar ~1 min. Este workflow chama o /health do Gateway a
+# cada 10 min e, se o segredo KEEPALIVE_URLS existir, tambem as URLs de saude
+# dos servicos dos outros grupos (separadas por espaco). As URLs dos servicos
+# ficam no segredo porque alguns grupos pediram para nao publica-las.
+# Observacoes:
+# - O GitHub so executa agendamentos a partir da branch padrao (main).
+# - O GitHub pode atrasar execucoes agendadas; antes de uma apresentacao,
+#   rode manualmente em Actions > "Manter servicos acordados" > Run workflow.
+# - So faz GET em rotas publicas de saude: nao usa token de usuario.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Gateway (Grupo 5)
+        run: |
+          codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 \
+            https://smart40-auth-gateway.onrender.com/health || echo "000")
+          echo "Gateway /health: $codigo"
+          [ "$codigo" = "200" ]
+
+      - name: Servicos dos grupos (informativo)
+        if: always()
+        env:
+          KEEPALIVE_URLS: ${{ secrets.KEEPALIVE_URLS }}
+        run: |
+          if [ -z "${KEEPALIVE_URLS:-}" ]; then
+            echo "Segredo KEEPALIVE_URLS nao configurado; nada a fazer."
+            exit 0
+          fi
+          n=0
+          for url in $KEEPALIVE_URLS; do
+            n=$((n+1))
+            codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$url" || echo "000")
+            echo "Servico $n: $codigo"
+          done
